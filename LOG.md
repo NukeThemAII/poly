@@ -14,3 +14,4 @@
 - 2025-12-20T13:22:31Z Refreshed README and TODO for current status and run workflow.
 - 2025-12-20T14:15:51Z Added initial dashboard UI, admin wallet scaffolding, and static UI serving from the API.
 - 2025-12-20T14:58:51Z Reviewed AUDIT.md findings, updated docs, and added gitignore cleanup.
+- 2025-12-20T15:22:12Z Added emergency stop endpoint, spread indicator UI, and admin-only controls.

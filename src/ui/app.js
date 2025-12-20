@@ -33,6 +33,12 @@ const tables = {
   strategy: document.querySelector("[data-table='strategy']"),
 };
 
+const markers = {
+  fill: document.querySelector("[data-marker='fill']"),
+  threshold: document.querySelector("[data-marker='threshold']"),
+  pair: document.querySelector("[data-marker='pair']"),
+};
+
 const navItems = document.querySelectorAll(".nav-item");
 const views = document.querySelectorAll(".view");
 
@@ -196,6 +202,7 @@ function updateState(appState) {
   setField("rtds_inspector", formatJson(inspector.rtds));
 
   updateAdminStatus();
+  updateSpreadIndicator();
 }
 
 function updateMetrics(metrics) {
@@ -209,6 +216,54 @@ function updateMetrics(metrics) {
       </div>
     `;
   });
+}
+
+function updateSpreadIndicator() {
+  const market = state.app.market || {};
+  const config = state.config || {};
+  const bestAskYes = Number(market.bestAskYes);
+  const bestAskNo = Number(market.bestAskNo);
+  if (!Number.isFinite(bestAskYes) || !Number.isFinite(bestAskNo)) {
+    setField("pair_cost", "-");
+    setField("edge_value", "-");
+    setField("edge_threshold", "-");
+    setField("edge_status", "Waiting for data...");
+    if (markers.fill) {
+      markers.fill.style.width = "0%";
+    }
+    return;
+  }
+
+  const pairCost = bestAskYes + bestAskNo;
+  const edge = 1 - pairCost;
+  const thresholdCost = 1 - (Number(config.edgeBps || 0) / 10_000);
+
+  setField("pair_cost", formatNumber(pairCost, 4));
+  setField("edge_value", formatNumber(edge, 4));
+  setField("edge_threshold", formatNumber(thresholdCost, 4));
+
+  const min = 0.9;
+  const max = 1.1;
+  const clamped = Math.min(Math.max(pairCost, min), max);
+  const clampedThreshold = Math.min(Math.max(thresholdCost, min), max);
+  const percent = ((clamped - min) / (max - min)) * 100;
+  const thresholdPercent = ((clampedThreshold - min) / (max - min)) * 100;
+
+  if (markers.fill) {
+    markers.fill.style.width = `${percent}%`;
+  }
+  if (markers.pair) {
+    markers.pair.style.left = `${percent}%`;
+  }
+  if (markers.threshold) {
+    markers.threshold.style.left = `${thresholdPercent}%`;
+  }
+
+  if (pairCost <= thresholdCost) {
+    setField("edge_status", "Edge available: within threshold");
+  } else {
+    setField("edge_status", "No edge: above threshold");
+  }
 }
 
 function renderList(container, items, renderer) {
@@ -361,6 +416,7 @@ function updateAdminStatus() {
   const isAdmin = admin && connected && admin.toLowerCase() === connected.toLowerCase();
   setField("admin_mode", isAdmin ? "Enabled" : "Disabled");
   setField("admin_status", isAdmin ? "Admin" : "Viewer");
+  document.body.classList.toggle("admin-on", Boolean(isAdmin));
 }
 
 function setupWalletButtons() {
@@ -369,6 +425,27 @@ function setupWalletButtons() {
   });
   document.querySelectorAll("[data-action='disconnect-wallet']").forEach((btn) => {
     btn.addEventListener("click", disconnectWallet);
+  });
+}
+
+async function triggerKillSwitch() {
+  try {
+    const response = await fetch("/admin/kill-switch", { method: "POST", credentials: "include" });
+    if (!response.ok) {
+      throw new Error(`Kill switch failed: ${response.status}`);
+    }
+    setField("kill_switch", "Activated");
+    setField("edge_status", "Emergency stop triggered");
+    alert("Kill switch activated. The watcher will stop trading.");
+  } catch (error) {
+    console.warn("Kill switch error", error);
+    alert("Failed to activate kill switch. Check auth or server logs.");
+  }
+}
+
+function setupAdminActions() {
+  document.querySelectorAll("[data-action='kill-switch']").forEach((btn) => {
+    btn.addEventListener("click", triggerKillSwitch);
   });
 }
 
@@ -395,6 +472,7 @@ function setupMetricsPoll() {
 function init() {
   setupDebugToggle();
   setupWalletButtons();
+  setupAdminActions();
   loadInitial();
   setupSse();
   setupMetricsPoll();

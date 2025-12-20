@@ -1,5 +1,5 @@
 import { createServer, IncomingMessage, Server, ServerResponse } from "http";
-import { readFile } from "fs/promises";
+import { readFile, writeFile } from "fs/promises";
 import path from "path";
 import { Config } from "../config/schema";
 import { createLogger, Logger } from "../ops/logger";
@@ -95,6 +95,11 @@ export class DashboardApi {
       return;
     }
 
+    if (req.method === "POST" && url.pathname === "/admin/kill-switch") {
+      void this.handleKillSwitch(req, res);
+      return;
+    }
+
     if (req.method === "GET" && url.pathname === "/healthz") {
       return json(res, 200, { status: "ok", ts: new Date().toISOString() });
     }
@@ -116,6 +121,25 @@ export class DashboardApi {
     }
 
     json(res, 404, { error: "not_found" });
+  }
+
+  private async handleKillSwitch(req: IncomingMessage, res: ServerResponse): Promise<void> {
+    if (!authorizeAdmin(req, res, this.auth)) {
+      return;
+    }
+    const killPath = this.config?.killSwitchFile;
+    if (!killPath) {
+      json(res, 400, { error: "kill_switch_path_missing" });
+      return;
+    }
+    try {
+      const payload = `kill_switch ${new Date().toISOString()}\n`;
+      await writeFile(killPath, payload);
+      json(res, 200, { status: "ok", path: killPath });
+    } catch (error) {
+      json(res, 500, { error: "kill_switch_write_failed" });
+      this.logger.warn("Kill switch write failed", { err: error instanceof Error ? error : undefined });
+    }
   }
 
   private maybeServeStatic(pathname: string, res: ServerResponse): boolean {
@@ -181,6 +205,30 @@ function authorize(req: IncomingMessage, res: ServerResponse, auth: DashboardAut
   }
   unauthorized(res);
   return false;
+}
+
+function authorizeAdmin(req: IncomingMessage, res: ServerResponse, auth: DashboardAuthConfig): boolean {
+  if (auth.mode === "basic") {
+    return true;
+  }
+  if (isLocalRequest(req)) {
+    return true;
+  }
+  res.statusCode = 403;
+  res.end("Forbidden");
+  return false;
+}
+
+function isLocalRequest(req: IncomingMessage): boolean {
+  const address = req.socket.remoteAddress;
+  if (!address) {
+    return false;
+  }
+  return (
+    address === "127.0.0.1" ||
+    address === "::1" ||
+    address.startsWith("::ffff:127.0.0.1")
+  );
 }
 
 function unauthorized(res: ServerResponse): void {

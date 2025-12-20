@@ -22,6 +22,7 @@ Status: core scaffolding and decision engine are implemented; UI, tests, and pre
 - Structured logging, metrics, and state store backing the dashboard API.
 - Live runner wiring for SDK signing and order/merge execution (schema finalization pending).
 - Dashboard UI served from the API with SSE live updates and debug-only panels.
+- Admin-only Emergency Stop button (writes kill switch file via dashboard API).
 
 ## Audit
 The most recent audit is captured in `AUDIT.md`. We agree with the priority on UI and tests and are actively closing those gaps.
@@ -193,6 +194,7 @@ Notes:
 - Set `DASHBOARD_ADMIN_ADDRESS` to the admin wallet address (0x...).
 - The UI can connect to a browser wallet (MetaMask/Rainbow) and will show Admin Mode when the connected wallet matches the configured admin address.
 - Deposit/withdraw actions are UI placeholders until wired to on-chain adapters.
+- Emergency stop (admin-only) uses `POST /admin/kill-switch` and respects dashboard auth/local binding.
 
 ## Testing
 Required tests include:

@@ -209,6 +209,32 @@
             </div>
             <div class="card">
               <div class="card-header">
+                <h3>Spread & Edge</h3>
+                <div class="chip">Signal</div>
+              </div>
+              <div class="spread-track">
+                <div class="spread-fill" data-marker="fill"></div>
+                <div class="spread-marker threshold" data-marker="threshold"></div>
+                <div class="spread-marker pair" data-marker="pair"></div>
+              </div>
+              <div class="row">
+                <div>
+                  <div class="label">Pair Cost</div>
+                  <div class="value small" data-field="pair_cost">-</div>
+                </div>
+                <div>
+                  <div class="label">Edge</div>
+                  <div class="value small" data-field="edge_value">-</div>
+                </div>
+                <div>
+                  <div class="label">Threshold</div>
+                  <div class="value small" data-field="edge_threshold">-</div>
+                </div>
+              </div>
+              <div class="muted" data-field="edge_status">Waiting for data...</div>
+            </div>
+            <div class="card">
+              <div class="card-header">
                 <h3>Last Snapshot</h3>
                 <div class="chip">Raw</div>
               </div>
@@ -421,6 +447,12 @@
               <div class="row">
                 <button class="primary" data-action="connect-wallet">Connect Wallet</button>
                 <button class="ghost" data-action="disconnect-wallet">Disconnect</button>
+              </div>
+              <div class="divider"></div>
+              <div class="admin-only">
+                <div class="label">Emergency Stop</div>
+                <div class="muted">Admin-only: writes the kill switch file immediately.</div>
+                <button class="danger" data-action="kill-switch">Emergency Stop</button>
               </div>
             </div>
             <div class="card">

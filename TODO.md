@@ -15,6 +15,7 @@ Last updated: 2025-12-20
 - [x] Add package.json and tsconfig for build/run workflow
 - [x] Add kill switch check in watcher
 - [x] Add initial dashboard UI and admin wallet scaffolding
+- [x] Add UI emergency stop endpoint and spread indicator
 
 ## Next up (MVP)
 - [x] Implement config schema and env validation

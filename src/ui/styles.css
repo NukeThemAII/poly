@@ -191,6 +191,14 @@ button.ghost {
   color: var(--ink);
 }
 
+button.danger {
+  background: #c81d25;
+  color: #fff5f5;
+  box-shadow: 0 8px 20px rgba(200, 29, 37, 0.3);
+  width: 100%;
+  margin-top: 12px;
+}
+
 button:disabled {
   opacity: 0.5;
   cursor: not-allowed;
@@ -210,6 +218,14 @@ button:disabled {
 }
 
 body.debug-on .debug-only {
+  display: block;
+}
+
+.admin-only {
+  display: none;
+}
+
+body.admin-on .admin-only {
   display: block;
 }
 
@@ -295,6 +311,39 @@ body.debug-on .debug-only {
 .orderbook-mini {
   display: grid;
   gap: 12px;
+}
+
+.spread-track {
+  position: relative;
+  height: 12px;
+  border-radius: 999px;
+  background: rgba(18, 19, 26, 0.08);
+  margin-bottom: 18px;
+  overflow: hidden;
+}
+
+.spread-fill {
+  position: absolute;
+  inset: 0;
+  width: 0%;
+  background: linear-gradient(90deg, rgba(46, 196, 182, 0.75), rgba(255, 107, 53, 0.8));
+  transition: width 0.3s ease;
+}
+
+.spread-marker {
+  position: absolute;
+  top: -6px;
+  width: 2px;
+  height: 24px;
+  background: rgba(18, 19, 26, 0.6);
+}
+
+.spread-marker.threshold {
+  background: rgba(46, 196, 182, 0.9);
+}
+
+.spread-marker.pair {
+  background: rgba(255, 107, 53, 0.9);
 }
 
 .table {
