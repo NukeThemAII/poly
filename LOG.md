@@ -12,3 +12,5 @@
 - 2025-12-20T12:48:42Z Added order executor, merge executor wrapper, and run scripts for watcher/dashboard.
 - 2025-12-20T13:03:12Z Added live runner wiring SDK-based order/merge executors, order builder, and build/run configs.
 - 2025-12-20T13:22:31Z Refreshed README and TODO for current status and run workflow.
+- 2025-12-20T14:15:51Z Added initial dashboard UI, admin wallet scaffolding, and static UI serving from the API.
+- 2025-12-20T14:58:51Z Reviewed AUDIT.md findings, updated docs, and added gitignore cleanup.

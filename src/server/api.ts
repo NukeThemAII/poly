@@ -1,4 +1,6 @@
 import { createServer, IncomingMessage, Server, ServerResponse } from "http";
+import { readFile } from "fs/promises";
+import path from "path";
 import { Config } from "../config/schema";
 import { createLogger, Logger } from "../ops/logger";
 import { metrics } from "../ops/metrics";
@@ -89,6 +91,10 @@ export class DashboardApi {
       return;
     }
 
+    if (req.method === "GET" && this.maybeServeStatic(url.pathname, res)) {
+      return;
+    }
+
     if (req.method === "GET" && url.pathname === "/healthz") {
       return json(res, 200, { status: "ok", ts: new Date().toISOString() });
     }
@@ -110,6 +116,36 @@ export class DashboardApi {
     }
 
     json(res, 404, { error: "not_found" });
+  }
+
+  private maybeServeStatic(pathname: string, res: ServerResponse): boolean {
+    const map: Record<string, string> = {
+      "/": "index.html",
+      "/index.html": "index.html",
+      "/styles.css": "styles.css",
+      "/app.js": "app.js",
+      "/favicon.svg": "favicon.svg",
+    };
+    const file = map[pathname];
+    if (!file) {
+      return false;
+    }
+    void this.serveStaticFile(res, file);
+    return true;
+  }
+
+  private async serveStaticFile(res: ServerResponse, file: string): Promise<void> {
+    try {
+      const baseDir = path.resolve(process.cwd(), "src/ui");
+      const fullPath = path.join(baseDir, file);
+      const data = await readFile(fullPath);
+      res.statusCode = 200;
+      res.setHeader("content-type", contentTypeFor(file));
+      res.end(data);
+    } catch {
+      res.statusCode = 404;
+      res.end("Not found");
+    }
   }
 
   private handleSse(_req: IncomingMessage, res: ServerResponse): void {
@@ -179,4 +215,20 @@ function sanitizeConfig(config?: Config): Record<string, unknown> {
     ...safe
   } = config;
   return safe;
+}
+
+function contentTypeFor(file: string): string {
+  if (file.endsWith(".html")) {
+    return "text/html; charset=utf-8";
+  }
+  if (file.endsWith(".css")) {
+    return "text/css; charset=utf-8";
+  }
+  if (file.endsWith(".js")) {
+    return "text/javascript; charset=utf-8";
+  }
+  if (file.endsWith(".svg")) {
+    return "image/svg+xml";
+  }
+  return "application/octet-stream";
 }

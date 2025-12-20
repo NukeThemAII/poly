@@ -14,6 +14,7 @@ Last updated: 2025-12-20
 - [x] Add live runner and order builder integration
 - [x] Add package.json and tsconfig for build/run workflow
 - [x] Add kill switch check in watcher
+- [x] Add initial dashboard UI and admin wallet scaffolding
 
 ## Next up (MVP)
 - [x] Implement config schema and env validation
@@ -29,7 +30,7 @@ Last updated: 2025-12-20
 - [x] Implement merge recycler and accounting updates
 - [x] Implement reconciliation loop (positions vs local state)
 - [x] Implement dashboard API + WS/SSE gateway
-- [ ] Build initial Web UI pages (overview, market, bot state, orders, recycling, risk, inspector, logs, health)
+- [x] Build initial Web UI pages (overview, market, bot state, orders, recycling, risk, inspector, logs, health, wallet)
 - [ ] Add preflight script (USDC balance, allowance, gas, signer)
 - [ ] Add circuit breakers (API failures, stale WS, reconciliation failures)
 
@@ -55,3 +56,5 @@ Last updated: 2025-12-20
 - [ ] Risk budgets per market and adaptive edge tuning
 - [ ] Latency SLOs and p95/p99 tracking in UI
 - [ ] Pluggable strategy interface for multi-market rotation
+- [ ] Wire wallet connector UX (RainbowKit or wagmi) and admin-only actions
+- [ ] Add on-chain balance/allowance endpoints for UI

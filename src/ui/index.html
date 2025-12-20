@@ -1,0 +1,447 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Gabagool Bot Dashboard</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="halo"></div>
+    <div class="grain"></div>
+    <div class="app">
+      <aside class="nav">
+        <div class="brand">
+          <div class="logo">G</div>
+          <div>
+            <div class="brand-title">Gabagool</div>
+            <div class="brand-sub">Polymarket Bot</div>
+          </div>
+        </div>
+        <div class="nav-section">
+          <button class="nav-item active" data-target="overview">Overview</button>
+          <button class="nav-item" data-target="market">Market</button>
+          <button class="nav-item" data-target="bot">Bot State</button>
+          <button class="nav-item" data-target="orders">Orders</button>
+          <button class="nav-item" data-target="recycling">Recycling</button>
+          <button class="nav-item" data-target="risk">Risk & Limits</button>
+          <button class="nav-item debug-only" data-target="inspector">Inspector</button>
+          <button class="nav-item debug-only" data-target="logs">Logs</button>
+          <button class="nav-item" data-target="health">Health</button>
+          <button class="nav-item" data-target="wallet">Wallet</button>
+        </div>
+        <div class="nav-footer">
+          <div class="chip" data-field="mode">MODE</div>
+          <div class="chip status" data-field="ws_status">WS</div>
+        </div>
+      </aside>
+
+      <main class="content">
+        <header class="topbar">
+          <div>
+            <div class="eyebrow">Live Operations</div>
+            <h1>Gabagool Control Room</h1>
+            <p class="subtle">Strategy state, market pulse, and on-chain context in one place.</p>
+          </div>
+          <div class="topbar-actions">
+            <button class="ghost" data-action="toggle-debug">Debug <span data-field="debug_state">OFF</span></button>
+            <button class="primary" data-action="connect-wallet">Connect Wallet</button>
+          </div>
+        </header>
+
+        <section class="view active" data-view="overview">
+          <div class="grid two">
+            <div class="card">
+              <div class="card-header">
+                <h3>Bot Pulse</h3>
+                <div class="chip" data-field="mode">MODE</div>
+              </div>
+              <div class="stats">
+                <div>
+                  <div class="label">Locked Profit</div>
+                  <div class="value" data-field="locked_profit">$0.00</div>
+                </div>
+                <div>
+                  <div class="label">Avg Pair Cost</div>
+                  <div class="value" data-field="avg_pair_cost">$0.00</div>
+                </div>
+                <div>
+                  <div class="label">Exposure</div>
+                  <div class="value" data-field="cost_total">$0.00</div>
+                </div>
+                <div>
+                  <div class="label">Paired Qty</div>
+                  <div class="value" data-field="paired_qty">0</div>
+                </div>
+              </div>
+              <div class="divider"></div>
+              <div class="row">
+                <div>
+                  <div class="label">YES / NO</div>
+                  <div class="value small"><span data-field="q_yes">0</span> / <span data-field="q_no">0</span></div>
+                </div>
+                <div>
+                  <div class="label">Last Decision</div>
+                  <div class="value small" data-field="last_decision">-</div>
+                  <div class="muted" data-field="last_decision_reason">Waiting</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h3>Market Snapshot</h3>
+                <div class="chip" data-field="market_id">MARKET</div>
+              </div>
+              <div class="orderbook-mini">
+                <div>
+                  <div class="label">YES Bid / Ask</div>
+                  <div class="value small"><span data-field="best_bid_yes">-</span> / <span data-field="best_ask_yes">-</span></div>
+                </div>
+                <div>
+                  <div class="label">NO Bid / Ask</div>
+                  <div class="value small"><span data-field="best_bid_no">-</span> / <span data-field="best_ask_no">-</span></div>
+                </div>
+                <div>
+                  <div class="label">Midprice</div>
+                  <div class="value small" data-field="midprice">-</div>
+                </div>
+                <div>
+                  <div class="label">Last Update</div>
+                  <div class="value small" data-field="last_update">-</div>
+                </div>
+              </div>
+              <div class="divider"></div>
+              <div class="row">
+                <div>
+                  <div class="label">WS Status</div>
+                  <div class="value small" data-field="ws_status">-</div>
+                </div>
+                <div>
+                  <div class="label">Rate Limit</div>
+                  <div class="value small"><span data-field="rate_limit_clob">-</span> / <span data-field="rate_limit_data">-</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid two">
+            <div class="card">
+              <div class="card-header">
+                <h3>On-chain Signal</h3>
+                <div class="chip">Polygon</div>
+              </div>
+              <div class="stats">
+                <div>
+                  <div class="label">Wallet</div>
+                  <div class="value small" data-field="wallet_address">Not connected</div>
+                </div>
+                <div>
+                  <div class="label">USDC Balance</div>
+                  <div class="value small" data-field="usdc_balance">Pending</div>
+                </div>
+                <div>
+                  <div class="label">USDC Allowance</div>
+                  <div class="value small" data-field="usdc_allowance">Pending</div>
+                </div>
+                <div>
+                  <div class="label">Polygon Gas</div>
+                  <div class="value small" data-field="gas_balance">Pending</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h3>Ops Guardrails</h3>
+                <div class="chip">Active</div>
+              </div>
+              <div class="stats">
+                <div>
+                  <div class="label">Kill Switch</div>
+                  <div class="value small" data-field="kill_switch">Watching</div>
+                </div>
+                <div>
+                  <div class="label">Circuit Breakers</div>
+                  <div class="value small" data-field="circuit_breakers">Monitoring</div>
+                </div>
+                <div>
+                  <div class="label">Reconciled</div>
+                  <div class="value small" data-field="last_reconciled">-</div>
+                </div>
+                <div>
+                  <div class="label">Mergeable</div>
+                  <div class="value small" data-field="mergeable_shares">0</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="view" data-view="market">
+          <div class="grid two">
+            <div class="card">
+              <div class="card-header">
+                <h3>Top of Book</h3>
+                <div class="chip" data-field="market_id">MARKET</div>
+              </div>
+              <div class="table">
+                <div class="table-row header">
+                  <div>Side</div>
+                  <div>Bid</div>
+                  <div>Ask</div>
+                  <div>Mid</div>
+                </div>
+                <div class="table-row">
+                  <div>YES</div>
+                  <div data-field="best_bid_yes">-</div>
+                  <div data-field="best_ask_yes">-</div>
+                  <div data-field="midprice_yes">-</div>
+                </div>
+                <div class="table-row">
+                  <div>NO</div>
+                  <div data-field="best_bid_no">-</div>
+                  <div data-field="best_ask_no">-</div>
+                  <div data-field="midprice_no">-</div>
+                </div>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-header">
+                <h3>Last Snapshot</h3>
+                <div class="chip">Raw</div>
+              </div>
+              <pre class="code" data-field="last_book">Waiting for data...</pre>
+            </div>
+          </div>
+        </section>
+
+        <section class="view" data-view="bot">
+          <div class="grid two">
+            <div class="card">
+              <div class="card-header">
+                <h3>Inventory</h3>
+                <div class="chip" data-field="mode">MODE</div>
+              </div>
+              <div class="stats">
+                <div>
+                  <div class="label">YES Shares</div>
+                  <div class="value" data-field="q_yes">0</div>
+                </div>
+                <div>
+                  <div class="label">NO Shares</div>
+                  <div class="value" data-field="q_no">0</div>
+                </div>
+                <div>
+                  <div class="label">Cost Total</div>
+                  <div class="value" data-field="cost_total">$0.00</div>
+                </div>
+                <div>
+                  <div class="label">Locked Profit</div>
+                  <div class="value" data-field="locked_profit">$0.00</div>
+                </div>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-header">
+                <h3>Decision Timeline</h3>
+                <div class="chip">Latest</div>
+              </div>
+              <div class="list" data-list="decisions"></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="view" data-view="orders">
+          <div class="grid two">
+            <div class="card">
+              <div class="card-header">
+                <h3>Open Orders</h3>
+                <div class="chip">Live</div>
+              </div>
+              <div class="list" data-list="open_orders"></div>
+            </div>
+            <div class="card">
+              <div class="card-header">
+                <h3>Recent Fills</h3>
+                <div class="chip">History</div>
+              </div>
+              <div class="list" data-list="fills"></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <h3>Legging Incidents</h3>
+              <div class="chip">Cleanup</div>
+            </div>
+            <div class="list" data-list="legging"></div>
+          </div>
+        </section>
+
+        <section class="view" data-view="recycling">
+          <div class="grid two">
+            <div class="card">
+              <div class="card-header">
+                <h3>Merge Queue</h3>
+                <div class="chip">CTF</div>
+              </div>
+              <div class="stats">
+                <div>
+                  <div class="label">Mergeable Shares</div>
+                  <div class="value" data-field="mergeable_shares">0</div>
+                </div>
+                <div>
+                  <div class="label">Threshold</div>
+                  <div class="value" data-field="merge_threshold">-</div>
+                </div>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-header">
+                <h3>Merge History</h3>
+                <div class="chip">On-chain</div>
+              </div>
+              <div class="list" data-list="merges"></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="view" data-view="risk">
+          <div class="grid two">
+            <div class="card">
+              <div class="card-header">
+                <h3>Limits</h3>
+                <div class="chip">Config</div>
+              </div>
+              <div class="table" data-table="limits"></div>
+            </div>
+            <div class="card">
+              <div class="card-header">
+                <h3>Strategy</h3>
+                <div class="chip">Config</div>
+              </div>
+              <div class="table" data-table="strategy"></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="view debug-only" data-view="inspector">
+          <div class="grid two">
+            <div class="card">
+              <div class="card-header">
+                <h3>REST Snapshots</h3>
+                <div class="chip">Inspector</div>
+              </div>
+              <pre class="code" data-field="rest_inspector">No data</pre>
+            </div>
+            <div class="card">
+              <div class="card-header">
+                <h3>WS Snapshots</h3>
+                <div class="chip">Inspector</div>
+              </div>
+              <pre class="code" data-field="ws_inspector">No data</pre>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <h3>RTDS Snapshots</h3>
+              <div class="chip">Inspector</div>
+            </div>
+            <pre class="code" data-field="rtds_inspector">No data</pre>
+          </div>
+        </section>
+
+        <section class="view debug-only" data-view="logs">
+          <div class="card">
+            <div class="card-header">
+              <h3>Logs</h3>
+              <div class="chip">Tail</div>
+            </div>
+            <div class="placeholder">
+              Structured logs are emitted to stdout/journald. Wire a log tail endpoint to stream here.
+            </div>
+          </div>
+        </section>
+
+        <section class="view" data-view="health">
+          <div class="grid two">
+            <div class="card">
+              <div class="card-header">
+                <h3>Health</h3>
+                <div class="chip">Live</div>
+              </div>
+              <div class="stats">
+                <div>
+                  <div class="label">WS Connected</div>
+                  <div class="value small" data-field="ws_status">-</div>
+                </div>
+                <div>
+                  <div class="label">Last WS Msg</div>
+                  <div class="value small" data-field="ws_last">-</div>
+                </div>
+                <div>
+                  <div class="label">Errors</div>
+                  <div class="value small" data-field="error_count">0</div>
+                </div>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-header">
+                <h3>Metrics</h3>
+                <div class="chip">Counters</div>
+              </div>
+              <div class="list" data-list="metrics"></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="view" data-view="wallet">
+          <div class="grid two">
+            <div class="card">
+              <div class="card-header">
+                <h3>Wallet Access</h3>
+                <div class="chip" data-field="admin_status">Viewer</div>
+              </div>
+              <div class="stats">
+                <div>
+                  <div class="label">Connected</div>
+                  <div class="value small" data-field="wallet_address">Not connected</div>
+                </div>
+                <div>
+                  <div class="label">Admin Address</div>
+                  <div class="value small" data-field="admin_address">Not set</div>
+                </div>
+                <div>
+                  <div class="label">Admin Mode</div>
+                  <div class="value small" data-field="admin_mode">Disabled</div>
+                </div>
+              </div>
+              <div class="divider"></div>
+              <div class="row">
+                <button class="primary" data-action="connect-wallet">Connect Wallet</button>
+                <button class="ghost" data-action="disconnect-wallet">Disconnect</button>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-header">
+                <h3>Funds Control</h3>
+                <div class="chip">Planned</div>
+              </div>
+              <div class="placeholder">
+                Deposit/withdraw flows will be wired to the on-chain adapter. Admin-only actions.
+              </div>
+              <div class="row">
+                <button class="primary" data-action="deposit" disabled>Deposit</button>
+                <button class="ghost" data-action="withdraw" disabled>Withdraw</button>
+              </div>
+              <div class="muted">Tip: use a hardware wallet or multisig for production admin access.</div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <script src="/app.js"></script>
+  </body>
+</html>

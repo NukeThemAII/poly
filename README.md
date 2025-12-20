@@ -21,6 +21,10 @@ Status: core scaffolding and decision engine are implemented; UI, tests, and pre
 - Live decision loop with gabagool strategy, reconciliation, and merge recycling hooks.
 - Structured logging, metrics, and state store backing the dashboard API.
 - Live runner wiring for SDK signing and order/merge execution (schema finalization pending).
+- Dashboard UI served from the API with SSE live updates and debug-only panels.
+
+## Audit
+The most recent audit is captured in `AUDIT.md`. We agree with the priority on UI and tests and are actively closing those gaps.
 
 ## Strategy overview (Gabagool / Dutch Book)
 Binary market with YES/NO tokens, each settles at $1.00. The bot seeks pairs whose combined cost is below $1.00 (after fees) to lock profit.
@@ -127,6 +131,7 @@ Dashboard:
 - DASHBOARD_AUTH_MODE (off|basic)
 - DASHBOARD_BASIC_USER
 - DASHBOARD_BASIC_PASS
+- DASHBOARD_ADMIN_ADDRESS
 
 ## Preflight checks
 Startup runs a preflight script that validates:
@@ -146,6 +151,9 @@ npm run live      # live runner with SDK signing + order execution
 npm run typecheck
 ```
 
+Dashboard URL:
+- http://127.0.0.1:8787/
+
 Shell wrappers (no npm):
 ```
 ./scripts/run-watcher.sh
@@ -156,6 +164,7 @@ Shell wrappers (no npm):
 Notes:
 - The live runner expects @polymarket/clob-client and ws to be installed.
 - Live trading still requires I_UNDERSTAND_LIVE_TRADING=true and valid keys.
+- Dashboard debug panels are hidden unless Debug is toggled on in the UI.
 
 ## Project layout
 ```
@@ -179,6 +188,11 @@ Notes:
   tsconfig.json
   docker-compose.yml
 ```
+
+## Admin & wallet access (UI)
+- Set `DASHBOARD_ADMIN_ADDRESS` to the admin wallet address (0x...).
+- The UI can connect to a browser wallet (MetaMask/Rainbow) and will show Admin Mode when the connected wallet matches the configured admin address.
+- Deposit/withdraw actions are UI placeholders until wired to on-chain adapters.
 
 ## Testing
 Required tests include:

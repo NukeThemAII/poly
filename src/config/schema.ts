@@ -39,6 +39,7 @@ export interface Config {
   dashboardAuthMode: DashboardAuthMode;
   dashboardBasicUser?: string;
   dashboardBasicPass?: string;
+  dashboardAdminAddress?: string;
 }
 
 export interface ConfigIssue {
@@ -131,6 +132,14 @@ export function parseConfig(env: EnvSource): Config {
   const dashboardAuthMode = parseEnum(env, "DASHBOARD_AUTH_MODE", ["off", "basic"], "off", issues);
   const dashboardBasicUser = optionalString(env, "DASHBOARD_BASIC_USER");
   const dashboardBasicPass = optionalString(env, "DASHBOARD_BASIC_PASS");
+  const dashboardAdminAddress = optionalString(env, "DASHBOARD_ADMIN_ADDRESS");
+
+  if (dashboardAdminAddress && !isHexAddress(dashboardAdminAddress)) {
+    issues.push({
+      key: "DASHBOARD_ADMIN_ADDRESS",
+      message: "Must be a valid 0x-prefixed hex address.",
+    });
+  }
 
   if (dashboardAuthMode === "basic") {
     if (!dashboardBasicUser || !dashboardBasicPass) {
@@ -180,6 +189,7 @@ export function parseConfig(env: EnvSource): Config {
     dashboardAuthMode,
     dashboardBasicUser,
     dashboardBasicPass,
+    dashboardAdminAddress,
   };
 }
 
@@ -298,6 +308,10 @@ function requireUrl(
     issues.push({ key, message: "Must start with ws or wss." });
   }
   return value;
+}
+
+function isHexAddress(value: string): boolean {
+  return /^0x[a-fA-F0-9]{40}$/.test(value);
 }
 
 function formatIssues(issues: ConfigIssue[]): string {
