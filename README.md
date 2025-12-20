@@ -1,0 +1,201 @@
+# Polymarket Gabagool Bot
+
+Production-grade Polymarket CLOB trading bot that implements the Gabagool (Dutch Book) arbitrage strategy and ships with a live Web UI dashboard.
+
+Status: core scaffolding and decision engine are implemented; UI, tests, and preflight checks are still in progress.
+
+## Why this exists
+- Run a reliable, long-lived bot with strict risk controls and idempotent behavior.
+- Surface everything the bot sees and does: books, prices, raw API responses, orders, fills, PnL, and health.
+- Make legging risk and capital recycling first-class, observable workflows.
+
+## Key principles
+- Safety rails first: dry-run, paper mode, max exposure, circuit breakers, kill switch.
+- No secrets in git: keys via env vars or .env (gitignored).
+- Idempotent decisions: same snapshot should not create duplicate orders.
+- Observability: structured logs, metrics, health endpoints, and UI.
+- Respect rate limits: token bucket + jittered backoff, prefer WS streams.
+- Secure UI: bind to localhost by default, auth when exposed.
+
+## Current capabilities
+- Live decision loop with gabagool strategy, reconciliation, and merge recycling hooks.
+- Structured logging, metrics, and state store backing the dashboard API.
+- Live runner wiring for SDK signing and order/merge execution (schema finalization pending).
+
+## Strategy overview (Gabagool / Dutch Book)
+Binary market with YES/NO tokens, each settles at $1.00. The bot seeks pairs whose combined cost is below $1.00 (after fees) to lock profit.
+
+Core quantities:
+- q_yes, q_no: inventory in shares
+- cost_total: total USDC spent for active exposure
+- paired_qty = min(q_yes, q_no)
+- avg_pair_cost = cost_total / max(paired_qty, tiny)
+
+Trade only when:
+- avg_pair_cost <= 1.00 - edge_bps
+
+Locked profit condition:
+- payout_worst = min(q_yes, q_no) * 1.00
+- locked_profit = payout_worst - cost_total
+
+## Execution lifecycle and legging risk
+YES/NO legs are non-atomic. The bot must detect partial fills and enter cleanup mode.
+
+State machine:
+```
+IDLE -> SUBMIT_LEGS -> (BOTH_FILLED | ONE_FILLED) -> (RECYCLE | CLEANUP) -> IDLE
+```
+
+Cleanup modes:
+- unwind (default): neutralize exposure immediately with IOC sell
+- chase: attempt missing leg within loss/time budget, else unwind
+
+The UI surfaces legging incidents, which leg filled first, cleanup actions, and realized slippage.
+
+## Capital recycling (merge)
+Holding YES + NO pairs locks collateral. The bot merges matched pairs to recycle USDC.
+
+- mergeable = min(q_yes, q_no)
+- if mergeable >= MERGE_THRESHOLD_SHARES, execute merge
+- after merge, accounting reflects only active risk
+
+UI shows merge queue and history (tx hash, gas, amount recycled).
+
+## Architecture
+- Trading daemon (watcher): WS market data, strategy decisions, order placement, reconciliation, merge
+- Dashboard API: aggregates bot state and raw API snapshots, serves UI + WS/SSE
+- Web UI: live order book, bot state, decisions, orders/fills, risk status, logs, and metrics
+
+Data flow:
+```
+CLOB WS (market) -> Trading Daemon -> State Store -> Dashboard API -> Web UI
+CLOB REST / Data-API / RTDS -> Trading Daemon -> State Store -> Dashboard API
+Merge (on-chain) <-> Trading Daemon
+```
+
+## Configuration (env vars)
+The bot is configured via environment variables (no secrets in git). A .env.example is included.
+
+Endpoints:
+- CLOB_REST_URL
+- DATA_API_URL
+- CLOB_WS_URL
+- RTDS_WS_URL
+
+Target market:
+- MARKET_ID
+- TOKEN_ID_YES
+- TOKEN_ID_NO
+
+Auth:
+- POLYMARKET_API_KEY
+- POLYMARKET_PRIVATE_KEY
+- SIGNING_BACKEND (sdk|raw)
+
+Modes:
+- DRY_RUN
+- PAPER_MODE
+- I_UNDERSTAND_LIVE_TRADING
+
+Strategy:
+- LOT_SIZE_SHARES
+- EDGE_BPS
+- PROFIT_BUFFER_USDC
+- TIME_IN_FORCE (IOC|FOK)
+- ORDER_SUBMIT_MODE (batch|single)
+
+Legging / cleanup:
+- CLEANUP_MODE (unwind|chase)
+- CLEANUP_TIMEOUT_MS
+- UNWIND_MAX_LOSS_USDC
+
+Capital recycling:
+- MERGE_THRESHOLD_SHARES
+
+Risk limits:
+- MAX_USDC_EXPOSURE
+- MAX_SHARES_PER_ORDER
+- MAX_ORDERS_PER_MIN
+- MAX_SLIPPAGE_BPS
+- SKEW_MIN
+- SKEW_MAX
+- KILL_SWITCH_FILE
+
+Dashboard:
+- DASHBOARD_BIND
+- DASHBOARD_PORT
+- DASHBOARD_AUTH_MODE (off|basic)
+- DASHBOARD_BASIC_USER
+- DASHBOARD_BASIC_PASS
+
+## Preflight checks
+Startup runs a preflight script that validates:
+- signer address and chain context
+- USDC balance and allowance
+- Polygon gas balance
+
+## Run (local)
+Requires Node.js 18+ and a TypeScript runner (tsx recommended).
+
+Commands:
+```
+npm install
+npm run watcher   # watcher only (dry/paper/live depending on env)
+npm run dashboard # watcher + dashboard API (SSE/WS)
+npm run live      # live runner with SDK signing + order execution
+npm run typecheck
+```
+
+Shell wrappers (no npm):
+```
+./scripts/run-watcher.sh
+./scripts/run-dashboard.sh
+./scripts/run-live.sh
+```
+
+Notes:
+- The live runner expects @polymarket/clob-client and ws to be installed.
+- Live trading still requires I_UNDERSTAND_LIVE_TRADING=true and valid keys.
+
+## Project layout
+```
+/polymarket-bot
+  /src
+    /config
+    /clients
+    /domain
+    /strategies
+    /services
+    /server
+    /ui
+    /runner
+    /ops
+  /scripts
+  /tests
+  README.md
+  AGENTS.md
+  .env.example
+  package.json
+  tsconfig.json
+  docker-compose.yml
+```
+
+## Testing
+Required tests include:
+- locked-profit math
+- fee model
+- decision selection correctness
+- risk constraints enforcement
+- idempotency (same snapshot -> same decision)
+- cleanup manager correctness
+- merge recycler correctness
+
+Soak tests include 24h paper-mode with WS disconnect storms and partial fill replays.
+
+## Deployment (Ubuntu VPS)
+- systemd services for watcher and dashboard
+- restart on failure, logs to journald
+- optional reverse proxy (Caddy/Nginx) with TLS + Basic Auth
+
+## Disclaimer
+This repository is for educational and research purposes. Trading is risky. Use at your own risk.

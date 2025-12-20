@@ -1,0 +1,57 @@
+# TODO
+Last updated: 2025-12-20
+
+## Done
+- [x] Bootstrap docs: README.md, TODO.md, LOG.md
+- [x] Create repo scaffold per AGENTS.md layout
+- [x] Add .env.example with all required variables
+- [x] Add watcher skeleton wired to config, clients, WS, and state store
+- [x] Add decision recorder scaffolding
+- [x] Wire gabagool decisions into watcher and add dashboard runner
+- [x] Add order executor wired to signing + CLOB REST
+- [x] Add merge executor SDK wrapper
+- [x] Add run scripts for watcher and dashboard
+- [x] Add live runner and order builder integration
+- [x] Add package.json and tsconfig for build/run workflow
+- [x] Add kill switch check in watcher
+
+## Next up (MVP)
+- [x] Implement config schema and env validation
+- [x] Add structured logger + metrics scaffolding
+- [x] Implement token bucket rate limiter with jittered backoff
+- [x] Build CLOB REST client wrapper (typed requests, retries)
+- [x] Build CLOB WS client (market channel + reconnect)
+- [x] Build Data-API client (positions, trades)
+- [x] Implement signing wrapper using official SDK
+- [x] Implement state store (in-memory) with snapshots
+- [x] Implement gabagool strategy core math and decision engine
+- [x] Implement legging cleanup manager state machine
+- [x] Implement merge recycler and accounting updates
+- [x] Implement reconciliation loop (positions vs local state)
+- [x] Implement dashboard API + WS/SSE gateway
+- [ ] Build initial Web UI pages (overview, market, bot state, orders, recycling, risk, inspector, logs, health)
+- [ ] Add preflight script (USDC balance, allowance, gas, signer)
+- [ ] Add circuit breakers (API failures, stale WS, reconciliation failures)
+
+## Tests
+- [ ] Unit tests: math, fees, risk, decision selection, idempotency
+- [ ] Unit tests: cleanup manager (partial fills)
+- [ ] Unit tests: merge recycler thresholds and accounting
+- [ ] Soak test plan and fixture replay harness
+
+## Ops and deployment
+- [ ] systemd service files and install script
+- [x] run scripts for watcher, dashboard, and live
+- [ ] Optional reverse proxy recipe (TLS + Basic Auth)
+
+## Open questions / research
+- [ ] Confirm current WS market channel payloads and subscription schema
+- [ ] Confirm merge/split SDK calls and required contracts
+- [ ] Validate rate limits for CLOB REST and Data-API
+- [ ] Confirm any required L2 headers or nonce handling details
+
+## Nice-to-have improvements
+- [ ] SQLite persistence for bot state + history
+- [ ] Risk budgets per market and adaptive edge tuning
+- [ ] Latency SLOs and p95/p99 tracking in UI
+- [ ] Pluggable strategy interface for multi-market rotation
