@@ -205,6 +205,15 @@ export class Watcher {
 
     this.attachWsHandlers();
     this.clobWs.connect();
+
+    // Subscribe to order book updates for the market
+    this.clobWs.subscribe({
+      type: "subscribe",
+      channel: "book",
+      market: this.config.marketId,
+      assets: [this.config.tokenIdYes, this.config.tokenIdNo],
+    });
+
     this.reconciler.start();
 
     this.timers.push(setInterval(() => this.updateRateLimitState(), 1000));

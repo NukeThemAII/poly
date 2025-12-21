@@ -17,7 +17,7 @@ export interface OrderIntent {
 }
 
 export interface OrderExecutionResult {
-  status: "filled" | "rejected" | "partial";
+  status: "filled" | "rejected" | "partial" | "pending";
   filledSize?: number;
   orderId?: string;
   raw?: unknown;
@@ -167,7 +167,8 @@ function normalizeOrderResult(response: unknown, intent: OrderIntent): OrderExec
   }
 
   if (orderId) {
-    return { status: "filled", orderId, raw: response };
+    // Order accepted but fill not confirmed - treat as pending until reconciliation
+    return { status: "pending", orderId, raw: response };
   }
 
   return { status: "rejected", raw: response };

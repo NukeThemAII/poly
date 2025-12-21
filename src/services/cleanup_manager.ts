@@ -45,7 +45,12 @@ export interface CleanupManagerOptions {
   mode: CleanupMode;
   timeoutMs: number;
   unwindMaxLossUsdc: number;
+  executor?: CleanupExecutor;
   logger?: Logger;
+}
+
+export interface CleanupExecutor {
+  executeAction(action: CleanupAction): Promise<{ success: boolean; orderId?: string; error?: string }>;
 }
 
 export class CleanupManager {
@@ -53,6 +58,7 @@ export class CleanupManager {
   private mode: CleanupMode;
   private timeoutMs: number;
   private unwindMaxLossUsdc: number;
+  private executor?: CleanupExecutor;
   private logger: Logger;
 
   constructor(options: CleanupManagerOptions) {
@@ -60,7 +66,12 @@ export class CleanupManager {
     this.mode = options.mode;
     this.timeoutMs = options.timeoutMs;
     this.unwindMaxLossUsdc = options.unwindMaxLossUsdc;
+    this.executor = options.executor;
     this.logger = options.logger ?? createLogger({ fields: { component: "cleanup" } });
+  }
+
+  setExecutor(executor: CleanupExecutor): void {
+    this.executor = executor;
   }
 
   recordPartialFill(fill: LegFill, pricing?: CleanupPricing): LeggingIncident {
@@ -136,6 +147,75 @@ export class CleanupManager {
   shouldTimeout(incident: LeggingIncident): boolean {
     const started = Date.parse(incident.ts);
     return Number.isFinite(started) && Date.now() - started > this.timeoutMs;
+  }
+
+  /**
+   * Execute cleanup action for a legging incident
+   */
+  async executeCleanup(incident: LeggingIncident): Promise<void> {
+    if (!this.executor) {
+      this.logger.warn("No cleanup executor configured, skipping execution", {
+        incident_id: incident.id,
+      });
+      return;
+    }
+
+    if (incident.status !== "pending" || incident.actions.length === 0) {
+      return;
+    }
+
+    this.markIncident(incident.id, "in_progress");
+    const action = incident.actions[0];
+
+    try {
+      this.logger.info("Executing cleanup action", {
+        incident_id: incident.id,
+        action_type: action.type,
+        side: action.side,
+        size: action.size,
+      });
+
+      const result = await this.executor.executeAction(action);
+
+      if (result.success) {
+        this.markIncident(incident.id, "resolved", `Order ${result.orderId ?? "submitted"}`);
+        metrics.incrementCounter("cleanup_resolved_total", { mode: this.mode, type: action.type });
+        this.logger.info("Cleanup action succeeded", {
+          incident_id: incident.id,
+          order_id: result.orderId,
+        });
+      } else {
+        this.markIncident(incident.id, "failed", result.error ?? "Unknown error");
+        metrics.incrementCounter("cleanup_failed_total", { mode: this.mode, type: action.type });
+        this.logger.warn("Cleanup action failed", {
+          incident_id: incident.id,
+          error: result.error,
+        });
+      }
+    } catch (error) {
+      const errorMsg = error instanceof Error ? error.message : String(error);
+      this.markIncident(incident.id, "failed", errorMsg);
+      metrics.incrementCounter("cleanup_failed_total", { mode: this.mode, type: action.type });
+      this.logger.error("Cleanup action threw error", {
+        incident_id: incident.id,
+        err: error instanceof Error ? error : undefined,
+      });
+    }
+  }
+
+  /**
+   * Process all pending incidents that haven't timed out
+   */
+  async processPendingIncidents(): Promise<void> {
+    const state = this.store.getState();
+    const incidents = state.orders.leggingIncidents as LeggingIncident[];
+    const pending = incidents.filter(
+      (inc) => inc.status === "pending" && !this.shouldTimeout(inc)
+    );
+
+    for (const incident of pending) {
+      await this.executeCleanup(incident);
+    }
   }
 }
 
