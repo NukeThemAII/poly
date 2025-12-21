@@ -7,8 +7,10 @@ export type DashboardAuthMode = "off" | "basic";
 export interface Config {
   clobRestUrl: string;
   dataApiUrl: string;
+  gammaApiUrl: string;
   clobWsUrl: string;
   rtdsWsUrl: string;
+  autoScan: boolean;
   marketId: string;
   tokenIdYes: string;
   tokenIdNo: string;
@@ -63,12 +65,16 @@ export function parseConfig(env: EnvSource): Config {
 
   const clobRestUrl = requireUrl(env, "CLOB_REST_URL", issues);
   const dataApiUrl = requireUrl(env, "DATA_API_URL", issues);
+  const gammaApiUrl = requireString(env, "GAMMA_API_URL", issues, "https://gamma-api.polymarket.com");
   const clobWsUrl = requireUrl(env, "CLOB_WS_URL", issues, "ws");
   const rtdsWsUrl = requireUrl(env, "RTDS_WS_URL", issues, "ws");
 
-  const marketId = requireString(env, "MARKET_ID", issues);
-  const tokenIdYes = requireString(env, "TOKEN_ID_YES", issues);
-  const tokenIdNo = requireString(env, "TOKEN_ID_NO", issues);
+  // Allow AUTO for market scanning mode
+  const rawMarketId = optionalString(env, "MARKET_ID") ?? "AUTO";
+  const autoScan = rawMarketId.toUpperCase() === "AUTO";
+  const marketId = autoScan ? "" : rawMarketId;
+  const tokenIdYes = autoScan ? "" : requireString(env, "TOKEN_ID_YES", issues);
+  const tokenIdNo = autoScan ? "" : requireString(env, "TOKEN_ID_NO", issues);
 
   const polymarketApiKey = optionalString(env, "POLYMARKET_API_KEY");
   const polymarketPrivateKey = optionalString(env, "POLYMARKET_PRIVATE_KEY");
@@ -157,8 +163,10 @@ export function parseConfig(env: EnvSource): Config {
   return {
     clobRestUrl,
     dataApiUrl,
+    gammaApiUrl,
     clobWsUrl,
     rtdsWsUrl,
+    autoScan,
     marketId,
     tokenIdYes,
     tokenIdNo,

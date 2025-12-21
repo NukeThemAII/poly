@@ -1,0 +1,39 @@
+Fetching active markets from Polymarket Gamma API...
+
+Total markets fetched: 50
+
+Suitable markets for Gabagool: 27
+
+=== Top 5 Markets by Spread ===
+
+1. US recession in 2025?...
+   Liquidity: $111Tá097,101
+   Spread: 0.10%
+   24h Volume: $37Tá402,132
+
+2. Weed rescheduled in 2025?...
+   Liquidity: $684Tá934,961
+   Spread: 0.10%
+   24h Volume: $68Tá179,271
+
+3. Khamenei out as Supreme Leader of Iran in 2025?...
+   Liquidity: $51Tá884,132
+   Spread: 0.10%
+   24h Volume: $36Tá264,84
+
+4. Russia x Ukraine ceasefire in 2025?...
+   Liquidity: $1Tá127Tá687,769
+   Spread: 0.10%
+   24h Volume: $552Tá751,381
+
+5. Will Bitcoin reach $1,000,000 by December 31, 2025?...
+   Liquidity: $1Tá591Tá709,479
+   Spread: 0.10%
+   24h Volume: $1Tá989Tá197,526
+
+=== .env Configuration for Best Market ===
+
+MARKET_ID=0xfa48a99317daef1654d5b03e30557c4222f276657275628d9475e141c64b545d
+TOKEN_ID_YES=104173557214744537570424345347209544585775842950109756851652855913015295701992
+TOKEN_ID_NO=44528029102356085806317866371026691780796471200782980570839327755136990994869
+

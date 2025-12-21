@@ -1,4 +1,5 @@
 import { EventEmitter } from "events";
+import { WebSocket as WsWebSocket } from "ws";
 import { createLogger, Logger } from "../ops/logger";
 import { metrics } from "../ops/metrics";
 
@@ -138,8 +139,6 @@ function parseMessage(data: unknown): WsMessage {
 }
 
 function defaultWebSocketFactory(): WebSocketFactory {
-  if (typeof WebSocket === "undefined") {
-    throw new Error("No WebSocket implementation available. Provide createWebSocket.");
-  }
-  return (url: string) => new WebSocket(url) as WebSocketLike;
+  // Use 'ws' package for Node.js
+  return (url: string) => new WsWebSocket(url) as unknown as WebSocketLike;
 }

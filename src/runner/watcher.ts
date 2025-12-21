@@ -17,6 +17,7 @@ import { DecisionRecorder } from "../services/decision_recorder";
 import { CleanupManager } from "../services/cleanup_manager";
 import { Reconciler } from "../services/reconciliation";
 import { MergeExecutor, MergeRecycler } from "../services/merge_recycler";
+import { MarketScanner } from "../services/market_scanner";
 import { evaluateGabagoolDecision, GabagoolParams } from "../strategies/gabagool";
 import { MarketSnapshot, PriceSize, Side } from "../domain/types";
 import { calcAvgPairCost, calcLockedProfit, calcPairedQty } from "../domain/math";
@@ -165,6 +166,41 @@ export class Watcher {
     if (existsSync(this.config.killSwitchFile)) {
       this.logger.error("Kill switch active", { path: this.config.killSwitchFile });
       throw new Error("Kill switch active");
+    }
+
+    // Auto-scan for markets if configured
+    if (this.config.autoScan) {
+      this.logger.info("Auto-scan mode enabled, discovering markets...");
+      const scanner = new MarketScanner({
+        gammaApiBase: this.config.gammaApiUrl,
+        logger: this.logger.child({ component: "market_scanner" }),
+      });
+      const market = await scanner.scanForBestMarket();
+      if (!market) {
+        this.logger.error("No suitable markets found during auto-scan");
+        throw new Error("No suitable markets found for trading");
+      }
+      // Update config with discovered market
+      (this.config as { marketId: string }).marketId = market.conditionId;
+      (this.config as { tokenIdYes: string }).tokenIdYes = market.tokenIdYes;
+      (this.config as { tokenIdNo: string }).tokenIdNo = market.tokenIdNo;
+
+      // Update store with discovered market
+      this.store.update((draft) => {
+        draft.market.marketId = market.conditionId;
+        draft.market.tokenIdYes = market.tokenIdYes;
+        draft.market.tokenIdNo = market.tokenIdNo;
+      });
+
+      // Update reconciler with discovered market IDs
+      this.reconciler.setMarketIds(market.conditionId, market.tokenIdYes, market.tokenIdNo);
+
+      this.logger.info("Market selected", {
+        question: market.question.substring(0, 60),
+        marketId: market.conditionId.substring(0, 20) + "...",
+        liquidity: `$${market.liquidity.toLocaleString()}`,
+        spread: `${(market.spread * 100).toFixed(2)}%`,
+      });
     }
 
     this.attachWsHandlers();
