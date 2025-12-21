@@ -211,11 +211,12 @@ function normalizeStatus(status?: string): string {
     return "unknown";
   }
   const value = status.toLowerCase();
-  if (value.includes("fill")) {
-    return "filled";
-  }
+  // Check 'part' before 'fill' so 'partially_filled' returns 'partial'
   if (value.includes("part")) {
     return "partial";
+  }
+  if (value.includes("fill")) {
+    return "filled";
   }
   if (value.includes("cancel")) {
     return "canceled";

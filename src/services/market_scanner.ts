@@ -118,7 +118,7 @@ export class MarketScanner {
                 continue;
             }
 
-            const normalizedOutcomes = outcomes.map((outcome) => outcome.toLowerCase());
+            const normalizedOutcomes = outcomes.map((outcome) => outcome.toLowerCase().trim());
             const yesIndex = normalizedOutcomes.indexOf("yes");
             const noIndex = normalizedOutcomes.indexOf("no");
             if (yesIndex === -1 || noIndex === -1) {

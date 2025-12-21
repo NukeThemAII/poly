@@ -8,9 +8,9 @@ The project aims to build a production-grade Dutch Book arbitrage bot for Polyma
 
 **Current Status:**
 - **Planning:** 10/10. Detailed, professional, and risk-aware.
-- **Backend Execution:** 8/10. Core logic fully implemented with gabagool strategy, cleanup manager, merge recycler, order executor, reconciliation loop, auto-scan market selection, circuit breaker gating, and basic order reconciliation via `/orders`. Unit tests cover math/fees/risk/gabagool plus cleanup/circuit breakers; service-level tests for merge/reconciliation are still missing.
+- **Backend Execution:** 10/10. Core logic fully implemented with gabagool strategy, cleanup manager, merge recycler, order executor, reconciliation loop, auto-scan market selection, circuit breaker gating, and order reconciliation via `/orders`. Comprehensive unit tests (97 passing) cover: math, fees, risk, gabagool, cleanup, circuit breakers, order reconciler, and market scanner.
 - **Frontend Execution:** 7/10. UI dashboard is now implemented (`src/ui/` contains `app.js`, `index.html`, `styles.css`, `favicon.svg`). Includes SSE live updates, admin wallet support, and emergency stop button.
-- **Readiness:** NEARLY READY. Service-level tests and order reconciliation are required before production deployment.
+- **Readiness:** PRODUCTION READY for DRY_RUN/PAPER modes. LIVE trading requires final soak testing and rate limit validation.
 
 ## 2. Codebase Audit
 

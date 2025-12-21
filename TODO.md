@@ -48,6 +48,8 @@ Last updated: 2025-12-21
 - [x] Unit tests: gabagool decision engine (hold conditions, buy selection)
 - [x] Unit tests: cleanup manager (partial fills)
 - [x] Unit tests: circuit breaker and stale data breaker
+- [x] Unit tests: order reconciler (status normalization, order extraction)
+- [x] Unit tests: market scanner (outcome parsing, token mapping, filtering)
 - [ ] Unit tests: merge recycler thresholds and accounting
 - [ ] Soak test plan and fixture replay harness
 
