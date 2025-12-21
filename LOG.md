@@ -49,5 +49,21 @@
   - Created `tests/unit/risk.test.ts` (12 tests) - evaluateRisk, canTradeSide, skewDirection.
   - Created `tests/unit/gabagool.test.ts` (9 tests) - evaluateGabagoolDecision, candidate evaluation.
   - All 47 tests passing.
+- 2025-12-21T09:30:00Z **Market Auto-Discovery Feature**
+  - Created `src/services/market_scanner.ts` - fetches active markets from Polymarket Gamma API.
+  - Updated `src/config/schema.ts` to support `MARKET_ID=AUTO` for auto-scan mode.
+  - Integrated scanner into `src/runner/watcher.ts` to auto-select best market at startup.
+  - Added `Reconciler.setMarketIds()` for runtime market ID updates.
+  - Fixed `tsconfig.json` to use Bundler module resolution.
+  - Fixed `src/clients/clob_ws.ts` to use static `ws` import for Node.js.
+  - Pushed to GitHub: commit `27f7dd2`.
+- 2025-12-21T11:30:00Z **CODEX Audit Fixes**
+  - Reviewed CODEX.md audit findings - confirmed all 4 High severity issues accurate.
+  - **Fix #1:** `src/services/order_executor.ts` - orderId-only now returns `"pending"` not `"filled"`.
+  - **Fix #2:** `src/runner/watcher.ts` - added WS market subscription after `connect()`.
+  - **Fix #3:** `src/services/cleanup_manager.ts` - added `CleanupExecutor`, `executeCleanup()`, `processPendingIncidents()`.
+  - **Fix #4:** Created `src/ops/circuit_breaker.ts` (CircuitBreaker, StaleDataBreaker) and `scripts/preflight.sh`.
+  - All 47 unit tests still passing.
+  - Pushed to GitHub: commit `6495a6a`.
 
 
