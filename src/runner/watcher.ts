@@ -63,6 +63,7 @@ export class Watcher {
   private cleanupTimerStarted = false;
   private timers: Array<ReturnType<typeof setInterval>> = [];
   private running = false;
+  private wsEnabled = false;
   private orderAuthHeaders?: Record<string, string> | (() => Record<string, string>);
 
   constructor(options: WatcherOptions = {}) {
@@ -245,16 +246,28 @@ export class Watcher {
     }
 
     this.attachWsHandlers();
-    this.clobWs.connect();
-    this.wsStaleBreaker.recordUpdate();
 
-    // Subscribe to order book updates for the market
-    this.clobWs.subscribe({
-      type: "subscribe",
-      channel: "book",
-      market: this.config.marketId,
-      assets: [this.config.tokenIdYes, this.config.tokenIdNo],
-    });
+    // Only connect WebSocket if we have API credentials (required for auth)
+    // In DRY_RUN mode without credentials, we rely on REST polling
+    if (this.config.polymarketApiKey && this.config.polymarketPrivateKey) {
+      this.wsEnabled = true;
+      this.clobWs.connect();
+      this.wsStaleBreaker.recordUpdate();
+
+      // Subscribe to order book updates for the market (Polymarket format)
+      this.clobWs.subscribe({
+        type: "MARKET",
+        assets_ids: [this.config.tokenIdYes, this.config.tokenIdNo],
+      });
+    } else {
+      this.logger.info("WebSocket skipped: no API credentials (using REST polling)", {
+        mode: this.store.getState().mode,
+      });
+      // Mark WS as "ok" since we're intentionally not using it
+      this.store.update((draft) => {
+        draft.health.wsConnected = false;
+      });
+    }
 
     this.reconciler.start();
     this.ensureCleanupProcessing();
@@ -727,7 +740,10 @@ export class Watcher {
     if (this.reconcileBreaker.shouldHalt()) {
       reasons.push("data_api");
     }
-    if (this.wsStaleBreaker.shouldHalt()) {
+    // Skip ws_stale check in DRY_RUN mode - REST polling is sufficient
+    // Also skip if WS wasn't enabled (no credentials)
+    const isDryRun = this.store.getState().mode === "DRY_RUN";
+    if (!isDryRun && this.wsEnabled && this.wsStaleBreaker.shouldHalt()) {
       reasons.push("ws_stale");
     }
     return reasons;

@@ -1,3 +1,4 @@
+import "dotenv/config";
 import { Config, ConfigValidationError, EnvSource, parseConfig } from "./schema";
 
 let cachedConfig: Config | null = null;

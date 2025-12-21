@@ -16,6 +16,7 @@ export interface Config {
   tokenIdNo: string;
   polymarketApiKey?: string;
   polymarketPrivateKey?: string;
+  polymarketPassphrase?: string;
   signingBackend: SigningBackend;
   dryRun: boolean;
   paperMode: boolean;
@@ -78,6 +79,7 @@ export function parseConfig(env: EnvSource): Config {
 
   const polymarketApiKey = optionalString(env, "POLYMARKET_API_KEY");
   const polymarketPrivateKey = optionalString(env, "POLYMARKET_PRIVATE_KEY");
+  const polymarketPassphrase = optionalString(env, "POLYMARKET_PASSPHRASE");
   const signingBackend = parseEnum(env, "SIGNING_BACKEND", ["sdk", "raw"], "sdk", issues);
 
   const dryRun = parseBoolean(env, "DRY_RUN", true, issues);
@@ -172,6 +174,7 @@ export function parseConfig(env: EnvSource): Config {
     tokenIdNo,
     polymarketApiKey,
     polymarketPrivateKey,
+    polymarketPassphrase,
     signingBackend,
     dryRun,
     paperMode,
