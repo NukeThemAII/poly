@@ -58,6 +58,15 @@ export class Reconciler {
     this.timer = undefined;
   }
 
+  /**
+   * Update market IDs (used by auto-scan feature)
+   */
+  setMarketIds(marketId: string, tokenIdYes: string, tokenIdNo: string): void {
+    this.marketId = marketId;
+    this.tokenIdYes = tokenIdYes;
+    this.tokenIdNo = tokenIdNo;
+  }
+
   async reconcile(): Promise<void> {
     const params: QueryParams = { ...this.requestParams };
     if (this.marketId && !hasParam(params, "market_id")) {
