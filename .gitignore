@@ -6,7 +6,6 @@
 # Local artifacts
 node_modules/
 package-lock.json
-tests/unit/gabagool.test.ts
 
 # Logs
 *.log

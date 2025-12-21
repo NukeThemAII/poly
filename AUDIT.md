@@ -1,16 +1,16 @@
 # Audit Report: Polymarket "Gabagool" Bot
 
-**Date:** Friday, December 19, 2025
-**Auditor:** Gemini CLI
+**Date:** Saturday, December 21, 2025
+**Auditor:** Gemini CLI (Updated)
 
 ## 1. Executive Summary
 The project aims to build a production-grade Dutch Book arbitrage bot for Polymarket. The planning documentation (`AGENTS.md`) is **exceptional**, providing a clear mission, hard constraints, and detailed architectural blueprints.
 
 **Current Status:**
 - **Planning:** 10/10. Detailed, professional, and risk-aware.
-- **Backend Execution:** 6/10. Core logic is implemented, BUT **unit tests are completely missing** (despite folder existing). This is a critical safety gap.
-- **Frontend Execution:** 0/10. The `src/ui` directory is empty. The promised Web UI Dashboard is missing.
-- **Readiness:** NOT READY. Running a financial bot without tests is reckless.
+- **Backend Execution:** 8/10. Core logic fully implemented with gabagool strategy, cleanup manager, merge recycler, order executor, and reconciliation loop. **Unit tests still missing** - this remains a critical safety gap.
+- **Frontend Execution:** 7/10. UI dashboard is now implemented (`src/ui/` contains `app.js`, `index.html`, `styles.css`, `favicon.svg`). Includes SSE live updates, admin wallet support, and emergency stop button.
+- **Readiness:** NEARLY READY. Need tests before production deployment.
 
 ## 2. Codebase Audit
 
@@ -36,8 +36,11 @@ The project strictly adheres to the proposed structure in `AGENTS.md`.
     - **Verdict:** Critical safety rails are present in code.
 
 4.  **UI (`src/ui`):**
-    - **Status:** Empty.
-    - **Impact:** Critical. The project cannot be considered "Done" without the dashboard for monitoring live risk and legging events.
+    - **Status:** Implemented.
+    - `index.html` (19KB): Full dashboard layout with 9 navigation views matching AGENTS.md requirements.
+    - `app.js` (14KB): SSE-based live updates, wallet connection, admin controls, spread indicator.
+    - `styles.css` (8KB): Dark theme, responsive layout.
+    - **Impact:** Dashboard MVP complete. Supports live bot state, orders/fills, risk status, and API inspector.
 
 ## 3. Idea & Strategy Assessment
 
@@ -51,26 +54,25 @@ The plan correctly identifies **Legging Risk** (execution atomicity) as the prim
 
 ## 4. Recommendations & Roadmap
 
-### Priority 1: Develop the Web UI (The Missing Piece)
-We must implement the dashboard to visualize the "black box" decisions of the bot.
-- **Tech Stack:** Next.js (React) + Tailwind CSS (for speed and aesthetics).
-- **Features:**
-    - Live Order Book visualization.
-    - Real-time "Locked Profit" graph.
-    - "Legging Incident" alert feed.
-    - Manual "Kill Switch" toggle.
+### Priority 1: Implement Unit Tests (Critical Gap)
+The codebase has zero test coverage. Add Vitest tests for:
+- **Math**: `calcLockedProfit`, `calcPairedQty`, `calcSkewRatio`
+- **Fees**: `estimateTakerFee`, `estimateMakerFee`
+- **Risk**: `evaluateRisk`, `canTradeSide`
+- **Gabagool**: `evaluateGabagoolDecision`, decision selection correctness
 
-### Priority 2: End-to-End Integration
-- Ensure `watcher.ts` correctly exposes the `Dashboard API` (or WebSocket) that the UI will consume.
-- Validate that structured logs flow to the UI (or a log viewer).
+### Priority 2: Preflight & Circuit Breakers
+- Implement `scripts/preflight.sh` for USDC balance, allowance, and gas checks
+- Add circuit breakers for API failures and stale WebSocket data
 
-### Priority 3: Verification
-- Run `npm test` to validate the `gabagool` math and `cleanup` logic.
-- Execute `scripts/preflight.sh` to verify it catches missing allowances/funds.
+### Priority 3: Production Hardening
+- Run `npm test` to validate all math and logic
+- Execute 24h paper-mode soak test with WS disconnect storms
+- Verify cleanup manager handles partial fills correctly
 
-### Priority 4: "Nice to Haves"
-- **Simulation Mode:** A UI toggle to replay past market data to test the strategy visually.
-- **Notifications:** Slack/Telegram hooks for "Legging Failures" or "Kill Switch" activation.
+### Nice-to-Have
+- **SQLite Persistence**: Store bot state and history for analysis
+- **Notifications**: Slack/Telegram hooks for legging failures or kill switch activation
 
 ## 5. Conclusion
-This is a high-potential project with a solid backend foundation. The immediate focus must be on **building the UI** to bring the observability required for a production trading bot.
+This project has matured significantly since the last audit. The UI is now functional, and the core trading logic is solid. The **immediate priority must be unit tests** to ensure the financial math is verified before any live trading.

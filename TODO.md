@@ -36,7 +36,10 @@ Last updated: 2025-12-20
 - [ ] Add circuit breakers (API failures, stale WS, reconciliation failures)
 
 ## Tests
-- [ ] Unit tests: math, fees, risk, decision selection, idempotency
+- [x] Unit tests: math (bpsToDecimal, calcPairedQty, calcAvgPairCost, calcLockedProfit, calcSkewRatio)
+- [x] Unit tests: fees (estimateTakerFee, estimateMakerFee)
+- [x] Unit tests: risk (evaluateRisk, canTradeSide, skewDirection)
+- [x] Unit tests: gabagool decision engine (hold conditions, buy selection)
 - [ ] Unit tests: cleanup manager (partial fills)
 - [ ] Unit tests: merge recycler thresholds and accounting
 - [ ] Soak test plan and fixture replay harness

@@ -35,3 +35,19 @@
   - Ran `node --import tsx src/runner/watcher_cli.ts` with network access enabled.
   - REST `/book` errors were not observed, but the CLOB WS still errored and reconnected immediately.
   - Suspected causes: invalid WS subscription payload/market identifiers or WS endpoint schema mismatch; verify current WS subscription docs and IDs.
+- 2025-12-21T07:23:00Z **Audit session started**
+  - Reviewed all .md documentation: README, TODO, AUDIT, LOG, AGENTS.
+  - Found AUDIT.md outdated (UI marked 0/10 but now exists).
+  - Confirmed tests/unit/ has no actual tests (only .gitkeep).
+  - Created implementation plan for unit tests.
+- 2025-12-21T07:31:00Z **Documentation updates**
+  - Updated AUDIT.md with current project status (UI 7/10, Backend 8/10).
+  - Began implementing unit tests for math, fees, risk, and gabagool modules.
+- 2025-12-21T07:35:00Z **Unit tests implemented**
+  - Created `tests/unit/math.test.ts` (18 tests) - bpsToDecimal, clamp, calcPairedQty, calcAvgPairCost, calcLockedProfit, calcSkewRatio.
+  - Created `tests/unit/fees.test.ts` (8 tests) - estimateTakerFee, estimateMakerFee.
+  - Created `tests/unit/risk.test.ts` (12 tests) - evaluateRisk, canTradeSide, skewDirection.
+  - Created `tests/unit/gabagool.test.ts` (9 tests) - evaluateGabagoolDecision, candidate evaluation.
+  - All 47 tests passing.
+
+
