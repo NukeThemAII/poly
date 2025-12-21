@@ -8,7 +8,7 @@ The project aims to build a production-grade Dutch Book arbitrage bot for Polyma
 
 **Current Status:**
 - **Planning:** 10/10. Detailed, professional, and risk-aware.
-- **Backend Execution:** 8/10. Core logic fully implemented with gabagool strategy, cleanup manager, merge recycler, order executor, and reconciliation loop. **Unit tests still missing** - this remains a critical safety gap.
+- **Backend Execution:** 8/10. Core logic fully implemented with gabagool strategy, cleanup manager, merge recycler, order executor, and reconciliation loop. Unit tests now cover math/fees/risk/gabagool, but service-level tests are still missing.
 - **Frontend Execution:** 7/10. UI dashboard is now implemented (`src/ui/` contains `app.js`, `index.html`, `styles.css`, `favicon.svg`). Includes SSE live updates, admin wallet support, and emergency stop button.
 - **Readiness:** NEARLY READY. Need tests before production deployment.
 
@@ -37,7 +37,7 @@ The project strictly adheres to the proposed structure in `AGENTS.md`.
 
 4.  **UI (`src/ui`):**
     - **Status:** Implemented.
-    - `index.html` (19KB): Full dashboard layout with 9 navigation views matching AGENTS.md requirements.
+    - `index.html` (19KB): Full dashboard layout with 10 navigation views (Inspector + Logs are debug-only).
     - `app.js` (14KB): SSE-based live updates, wallet connection, admin controls, spread indicator.
     - `styles.css` (8KB): Dark theme, responsive layout.
     - **Impact:** Dashboard MVP complete. Supports live bot state, orders/fills, risk status, and API inspector.
@@ -54,16 +54,15 @@ The plan correctly identifies **Legging Risk** (execution atomicity) as the prim
 
 ## 4. Recommendations & Roadmap
 
-### Priority 1: Implement Unit Tests (Critical Gap)
-The codebase has zero test coverage. Add Vitest tests for:
-- **Math**: `calcLockedProfit`, `calcPairedQty`, `calcSkewRatio`
-- **Fees**: `estimateTakerFee`, `estimateMakerFee`
-- **Risk**: `evaluateRisk`, `canTradeSide`
-- **Gabagool**: `evaluateGabagoolDecision`, decision selection correctness
+### Priority 1: Expand Unit Tests (Critical Gap)
+Basic unit tests exist for math/fees/risk/gabagool; remaining gaps:
+- **Cleanup Manager**: partial fills and timeout handling
+- **Merge Recycler**: thresholds and accounting updates
+- **Reconciliation**: position parsing and cost reconciliation
 
 ### Priority 2: Preflight & Circuit Breakers
-- Implement `scripts/preflight.sh` for USDC balance, allowance, and gas checks
-- Add circuit breakers for API failures and stale WebSocket data
+- Preflight exists but still needs USDC balance/allowance and gas checks
+- Circuit breakers are scaffolded; wire status into health/UI and verify behavior
 
 ### Priority 3: Production Hardening
 - Run `npm test` to validate all math and logic

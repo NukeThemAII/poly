@@ -14,6 +14,8 @@ export interface ReconcilerOptions {
   requestParams?: QueryParams;
   authHeaders?: Record<string, string>;
   intervalMs?: number;
+  onSuccess?: () => void;
+  onError?: (error: Error) => void;
   logger?: Logger;
 }
 
@@ -26,6 +28,8 @@ export class Reconciler {
   private requestParams?: QueryParams;
   private authHeaders?: Record<string, string>;
   private intervalMs: number;
+  private onSuccess?: () => void;
+  private onError?: (error: Error) => void;
   private logger: Logger;
   private timer?: ReturnType<typeof setInterval>;
 
@@ -38,6 +42,8 @@ export class Reconciler {
     this.requestParams = options.requestParams;
     this.authHeaders = options.authHeaders;
     this.intervalMs = options.intervalMs ?? 15_000;
+    this.onSuccess = options.onSuccess;
+    this.onError = options.onError;
     this.logger = options.logger ?? createLogger({ fields: { component: "reconciler" } });
   }
 
@@ -106,9 +112,15 @@ export class Reconciler {
         draft.bot.avgPairCost = calcAvgPairCost(draft.bot.costTotal, draft.bot.pairedQty);
         draft.bot.lockedProfit = calcLockedProfit(draft.bot.qYes, draft.bot.qNo, draft.bot.costTotal);
       });
+      this.onSuccess?.();
     } catch (error) {
       metrics.incrementCounter("reconciliation_errors_total");
       this.logger.warn("Reconciliation failed", { err: error instanceof Error ? error : undefined });
+      if (error instanceof Error) {
+        this.onError?.(error);
+      } else {
+        this.onError?.(new Error("Unknown reconciliation error"));
+      }
     }
   }
 }

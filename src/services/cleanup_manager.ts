@@ -209,11 +209,15 @@ export class CleanupManager {
   async processPendingIncidents(): Promise<void> {
     const state = this.store.getState();
     const incidents = state.orders.leggingIncidents as LeggingIncident[];
-    const pending = incidents.filter(
-      (inc) => inc.status === "pending" && !this.shouldTimeout(inc)
-    );
-
-    for (const incident of pending) {
+    for (const incident of incidents) {
+      if (incident.status !== "pending") {
+        continue;
+      }
+      if (this.shouldTimeout(incident)) {
+        this.markIncident(incident.id, "failed", "timeout");
+        metrics.incrementCounter("cleanup_failed_total", { mode: this.mode, type: incident.mode });
+        continue;
+      }
       await this.executeCleanup(incident);
     }
   }

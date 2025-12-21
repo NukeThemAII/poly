@@ -5,6 +5,7 @@ import { CLOBRestClient } from "../clients/clob_rest";
 import { CLOBWsClient, WebSocketFactory, WsMessage } from "../clients/clob_ws";
 import { DataApiClient } from "../clients/data_api";
 import { RateLimiter } from "../clients/rate_limit";
+import { CircuitBreaker, StaleDataBreaker } from "../ops/circuit_breaker";
 import { createLogger, Logger } from "../ops/logger";
 import { metrics } from "../ops/metrics";
 import {
@@ -14,7 +15,7 @@ import {
   RateLimitSnapshot,
 } from "../services/state_store";
 import { DecisionRecorder } from "../services/decision_recorder";
-import { CleanupManager } from "../services/cleanup_manager";
+import { CleanupExecutor, CleanupManager } from "../services/cleanup_manager";
 import { Reconciler } from "../services/reconciliation";
 import { MergeExecutor, MergeRecycler } from "../services/merge_recycler";
 import { MarketScanner } from "../services/market_scanner";
@@ -45,6 +46,9 @@ export class Watcher {
   private clobRest: CLOBRestClient;
   private dataApi: DataApiClient;
   private clobWs: CLOBWsClient;
+  private bookBreaker: CircuitBreaker;
+  private reconcileBreaker: CircuitBreaker;
+  private wsStaleBreaker: StaleDataBreaker;
   private cleanupManager: CleanupManager;
   private reconciler: Reconciler;
   private mergeRecycler: MergeRecycler;
@@ -53,12 +57,26 @@ export class Watcher {
   private bookPollMs: number;
   private lastDecisionKey?: string;
   private lastDecisionAt = 0;
+  private cleanupTimerStarted = false;
   private timers: Array<ReturnType<typeof setInterval>> = [];
   private running = false;
 
   constructor(options: WatcherOptions = {}) {
     this.config = options.config ?? getConfig();
     this.logger = options.logger ?? createLogger({ fields: { component: "watcher" } });
+    this.bookBreaker = new CircuitBreaker({
+      name: "clob_rest",
+      logger: this.logger.child({ component: "circuit_breaker", target: "clob_rest" }),
+    });
+    this.reconcileBreaker = new CircuitBreaker({
+      name: "data_api",
+      logger: this.logger.child({ component: "circuit_breaker", target: "data_api" }),
+    });
+    this.wsStaleBreaker = new StaleDataBreaker({
+      name: "clob_ws",
+      maxAgeMs: 60_000,
+      logger: this.logger.child({ component: "stale_breaker", target: "clob_ws" }),
+    });
 
     const mode = resolveMode(this.config);
     const state = createInitialState({
@@ -123,6 +141,8 @@ export class Watcher {
       marketId: this.config.marketId,
       tokenIdYes: this.config.tokenIdYes,
       tokenIdNo: this.config.tokenIdNo,
+      onSuccess: () => this.reconcileBreaker.recordSuccess(),
+      onError: () => this.reconcileBreaker.recordError(),
       logger: this.logger.child({ component: "reconciler" }),
     });
 
@@ -151,6 +171,9 @@ export class Watcher {
 
   setOrderExecutor(executor: OrderExecutor): void {
     this.orderExecutor = executor;
+    if (this.running) {
+      this.ensureCleanupProcessing();
+    }
   }
 
   setMergeExecutor(executor: MergeExecutor): void {
@@ -205,6 +228,7 @@ export class Watcher {
 
     this.attachWsHandlers();
     this.clobWs.connect();
+    this.wsStaleBreaker.recordUpdate();
 
     // Subscribe to order book updates for the market
     this.clobWs.subscribe({
@@ -215,6 +239,7 @@ export class Watcher {
     });
 
     this.reconciler.start();
+    this.ensureCleanupProcessing();
 
     this.timers.push(setInterval(() => this.updateRateLimitState(), 1000));
     this.timers.push(setInterval(() => this.checkKillSwitch(), 2000));
@@ -262,6 +287,7 @@ export class Watcher {
 
     this.clobWs.on("message", (message: WsMessage) => {
       const payload = message.data ?? message.raw;
+      this.wsStaleBreaker.recordUpdate();
       this.handleMarketMessage(payload, "ws");
       this.store.update((draft) => {
         draft.health.lastWsMessageAt = new Date().toISOString();
@@ -308,6 +334,7 @@ export class Watcher {
 
     try {
       const response = await this.clobRest.getBook(params);
+      this.bookBreaker.recordSuccess();
       const now = new Date().toISOString();
       this.store.update((draft) => {
         draft.apiInspector.rest[`/book_${side.toLowerCase()}`] = {
@@ -319,6 +346,7 @@ export class Watcher {
       });
       this.handleMarketMessage(response, "rest", side);
     } catch (error) {
+      this.bookBreaker.recordError();
       this.logger.warn("Book refresh failed", {
         side,
         err: error instanceof Error ? error : undefined,
@@ -381,6 +409,20 @@ export class Watcher {
 
     const now = Date.now();
     if (now - this.lastDecisionAt < this.decisionCooldownMs) {
+      return;
+    }
+
+    const breakerReasons = this.checkCircuitBreakers();
+    if (breakerReasons.length > 0) {
+      this.lastDecisionAt = now;
+      this.decisionRecorder.record({
+        action: "hold",
+        reason: `circuit_breaker:${breakerReasons.join("|")}`,
+        details: {
+          trigger,
+          breakers: breakerReasons,
+        },
+      });
       return;
     }
 
@@ -493,6 +535,8 @@ export class Watcher {
             bestAskNo: this.store.getState().market.bestAskNo,
           },
         );
+      } else if (result.status === "pending") {
+        this.markOrderPending(intent.clientOrderId, result.orderId);
       } else {
         this.markOrderFailed(intent.clientOrderId, "rejected");
       }
@@ -502,12 +546,13 @@ export class Watcher {
     }
   }
 
-  private recordOrderIntent(intent: OrderIntent, mode: BotMode): void {
+  private recordOrderIntent(intent: OrderIntent, mode: BotMode, source: "strategy" | "cleanup" = "strategy"): void {
     const entry = {
       id: intent.clientOrderId,
       ts: new Date().toISOString(),
       status: mode === "DRY_RUN" ? "simulated" : "submitted",
       mode,
+      source,
       side: intent.side,
       size: intent.size,
       price: intent.price,
@@ -572,6 +617,93 @@ export class Watcher {
         entry.reason = reason;
       }
     });
+  }
+
+  private markOrderPending(orderId: string | undefined, exchangeOrderId?: string): void {
+    this.updateOrderStatus(orderId, "pending", exchangeOrderId);
+  }
+
+  private updateOrderStatus(orderId: string | undefined, status: string, exchangeOrderId?: string): void {
+    if (!orderId) {
+      return;
+    }
+    this.store.update((draft) => {
+      const entry = draft.orders.open.find((item) => item.id === orderId);
+      if (entry) {
+        entry.status = status;
+        if (exchangeOrderId) {
+          entry.orderId = exchangeOrderId;
+        }
+      }
+    });
+  }
+
+  private ensureCleanupProcessing(): void {
+    if (this.cleanupTimerStarted) {
+      return;
+    }
+    if (!this.orderExecutor) {
+      return;
+    }
+    if (this.store.getState().mode !== "LIVE") {
+      return;
+    }
+    this.cleanupManager.setExecutor(this.createCleanupExecutor());
+    this.timers.push(setInterval(() => void this.cleanupManager.processPendingIncidents(), 2000));
+    this.cleanupTimerStarted = true;
+  }
+
+  private createCleanupExecutor(): CleanupExecutor {
+    return {
+      executeAction: async (action) => {
+        if (!this.orderExecutor) {
+          return { success: false, error: "no_executor" };
+        }
+        if (!action.limitPrice || !Number.isFinite(action.limitPrice)) {
+          return { success: false, error: "missing_limit_price" };
+        }
+        const intent: OrderIntent = {
+          side: action.side,
+          size: action.size,
+          price: action.limitPrice,
+          timeInForce: action.timeInForce,
+          tokenId: action.side === "YES" ? this.config.tokenIdYes : this.config.tokenIdNo,
+          marketId: this.config.marketId,
+          clientOrderId: `cleanup_${action.type}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        };
+
+        this.recordOrderIntent(intent, this.store.getState().mode, "cleanup");
+
+        try {
+          const result = await this.orderExecutor.submit(intent);
+          if (result.status === "pending") {
+            this.markOrderPending(intent.clientOrderId, result.orderId);
+            return { success: true, orderId: result.orderId };
+          }
+          if (result.status === "filled" || result.status === "partial") {
+            this.updateOrderStatus(intent.clientOrderId, result.status, result.orderId);
+            return { success: true, orderId: result.orderId };
+          }
+          return { success: false, orderId: result.orderId, error: "order_rejected" };
+        } catch (error) {
+          return { success: false, error: error instanceof Error ? error.message : String(error) };
+        }
+      },
+    };
+  }
+
+  private checkCircuitBreakers(): string[] {
+    const reasons: string[] = [];
+    if (this.bookBreaker.shouldHalt()) {
+      reasons.push("clob_rest");
+    }
+    if (this.reconcileBreaker.shouldHalt()) {
+      reasons.push("data_api");
+    }
+    if (this.wsStaleBreaker.shouldHalt()) {
+      reasons.push("ws_stale");
+    }
+    return reasons;
   }
 
   private updateRateLimitState(): void {

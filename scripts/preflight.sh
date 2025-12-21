@@ -27,6 +27,10 @@ done
 # Check market configuration
 if [ "$MARKET_ID" = "AUTO" ] || [ -z "$MARKET_ID" ]; then
   echo "   ✓ MARKET_ID=AUTO (will auto-discover)"
+  if [ -z "$GAMMA_API_URL" ]; then
+    echo "   ERROR: GAMMA_API_URL is required for auto-discovery"
+    exit 1
+  fi
 else
   echo "   ✓ MARKET_ID is set: ${MARKET_ID:0:20}..."
   if [ -z "$TOKEN_ID_YES" ] || [ -z "$TOKEN_ID_NO" ]; then
@@ -39,18 +43,27 @@ fi
 echo ""
 echo "2. Checking API connectivity..."
 
-CLOB_HEALTH=$(curl -s -o /dev/null -w "%{http_code}" "${CLOB_REST_URL}/health" 2>/dev/null || echo "000")
+CLOB_HEALTH=$(curl -s -o /dev/null -w "%{http_code}" "${CLOB_REST_URL}/ok" 2>/dev/null || echo "000")
 if [ "$CLOB_HEALTH" = "200" ]; then
   echo "   ✓ CLOB REST API is reachable"
 else
   echo "   WARNING: CLOB REST API returned status $CLOB_HEALTH"
 fi
 
-DATA_HEALTH=$(curl -s -o /dev/null -w "%{http_code}" "${DATA_API_URL}/health" 2>/dev/null || echo "000")
+DATA_HEALTH=$(curl -s -o /dev/null -w "%{http_code}" "${DATA_API_URL}/ok" 2>/dev/null || echo "000")
 if [ "$DATA_HEALTH" = "200" ]; then
   echo "   ✓ Data API is reachable"
 else
   echo "   WARNING: Data API returned status $DATA_HEALTH"
+fi
+
+if [ "$MARKET_ID" = "AUTO" ] || [ -z "$MARKET_ID" ]; then
+  GAMMA_HEALTH=$(curl -s -o /dev/null -w "%{http_code}" "${GAMMA_API_URL}/markets?limit=1" 2>/dev/null || echo "000")
+  if [ "$GAMMA_HEALTH" = "200" ]; then
+    echo "   ✓ Gamma API is reachable"
+  else
+    echo "   WARNING: Gamma API returned status $GAMMA_HEALTH"
+  fi
 fi
 
 # Check mode configuration

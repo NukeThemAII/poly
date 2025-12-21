@@ -2,7 +2,7 @@
 
 Production-grade Polymarket CLOB trading bot that implements the Gabagool (Dutch Book) arbitrage strategy and ships with a live Web UI dashboard.
 
-Status: core scaffolding and decision engine are implemented; UI, tests, and preflight checks are still in progress.
+Status: core strategy + UI are implemented with unit tests for math/risk/decisioning; preflight is basic and on-chain checks are pending.
 
 ## Why this exists
 - Run a reliable, long-lived bot with strict risk controls and idempotent behavior.
@@ -23,6 +23,7 @@ Status: core scaffolding and decision engine are implemented; UI, tests, and pre
 - Live runner wiring for SDK signing and order/merge execution (schema finalization pending).
 - Dashboard UI served from the API with SSE live updates and debug-only panels.
 - Admin-only Emergency Stop button (writes kill switch file via dashboard API).
+- Auto-scan mode (GAMMA API) to select an active binary market when MARKET_ID=AUTO.
 
 ## Audit
 The most recent audit is captured in `AUDIT.md`. We agree with the priority on UI and tests and are actively closing those gaps.
@@ -84,6 +85,7 @@ The bot is configured via environment variables (no secrets in git). A .env.exam
 Endpoints:
 - CLOB_REST_URL
 - DATA_API_URL
+- GAMMA_API_URL
 - CLOB_WS_URL
 - RTDS_WS_URL
 
@@ -91,6 +93,7 @@ Target market:
 - MARKET_ID
 - TOKEN_ID_YES
 - TOKEN_ID_NO
+Note: set MARKET_ID=AUTO to enable auto-discovery (requires GAMMA_API_URL).
 
 Auth:
 - POLYMARKET_API_KEY
@@ -135,10 +138,12 @@ Dashboard:
 - DASHBOARD_ADMIN_ADDRESS
 
 ## Preflight checks
-Startup runs a preflight script that validates:
-- signer address and chain context
-- USDC balance and allowance
-- Polygon gas balance
+The bundled preflight script validates:
+- required env vars and mode flags
+- basic API connectivity (CLOB/Data/Gamma)
+- Node.js + node_modules presence
+- kill switch inactive
+On-chain checks (USDC balance/allowance and gas) are still pending.
 
 ## Run (local)
 Requires Node.js 18+ and a TypeScript runner (tsx recommended).
@@ -166,6 +171,7 @@ Notes:
 - The live runner expects @polymarket/clob-client and ws to be installed.
 - Live trading still requires I_UNDERSTAND_LIVE_TRADING=true and valid keys.
 - Dashboard debug panels are hidden unless Debug is toggled on in the UI.
+- Shell scripts run `scripts/preflight.sh` before starting the runner.
 - If tsx fails with an EPERM on /tmp/tsx-0/*.pipe, run `node --import tsx src/runner/watcher_cli.ts` (or `paper.ts`/`live.ts`) directly.
 
 ## Project layout

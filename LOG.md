@@ -65,5 +65,8 @@
   - **Fix #4:** Created `src/ops/circuit_breaker.ts` (CircuitBreaker, StaleDataBreaker) and `scripts/preflight.sh`.
   - All 47 unit tests still passing.
   - Pushed to GitHub: commit `6495a6a`.
-
+- 2025-12-21T13:44:42Z **Operations fixes and docs refresh**
+  - Wired cleanup execution loop and pending-order handling in watcher, plus circuit breaker checks for REST/Data/WS staleness.
+  - Updated preflight script (Gamma checks, /ok endpoints) and run scripts to invoke preflight on startup.
+  - Refreshed README, TODO, and AUDIT for auto-scan and updated test/preflight status.
 

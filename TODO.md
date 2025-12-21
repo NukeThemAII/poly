@@ -1,5 +1,5 @@
 # TODO
-Last updated: 2025-12-20
+Last updated: 2025-12-21
 
 ## Done
 - [x] Bootstrap docs: README.md, TODO.md, LOG.md
@@ -16,6 +16,8 @@ Last updated: 2025-12-20
 - [x] Add kill switch check in watcher
 - [x] Add initial dashboard UI and admin wallet scaffolding
 - [x] Add UI emergency stop endpoint and spread indicator (Completed 2025-12-20)
+- [x] Add auto-scan market discovery (GAMMA API) with MARKET_ID=AUTO
+- [x] Add cleanup executor hooks and order pending handling (requires further validation)
 
 ## Next up (MVP)
 - [x] Implement config schema and env validation
@@ -32,8 +34,10 @@ Last updated: 2025-12-20
 - [x] Implement reconciliation loop (positions vs local state)
 - [x] Implement dashboard API + WS/SSE gateway
 - [x] Build initial Web UI pages (overview, market, bot state, orders, recycling, risk, inspector, logs, health, wallet)
-- [ ] Add preflight script (USDC balance, allowance, gas, signer)
-- [ ] Add circuit breakers (API failures, stale WS, reconciliation failures)
+- [x] Add basic preflight script (env + connectivity + kill switch)
+- [x] Add circuit breaker scaffolding (API failures + stale WS)
+- [ ] Extend preflight: USDC balance, allowance, gas, signer checks
+- [ ] Wire circuit breaker status into UI + health endpoints
 
 ## Tests
 - [x] Unit tests: math (bpsToDecimal, calcPairedQty, calcAvgPairCost, calcLockedProfit, calcSkewRatio)
@@ -51,6 +55,7 @@ Last updated: 2025-12-20
 
 ## Open questions / research
 - [ ] Confirm current WS market channel payloads and subscription schema
+- [ ] Validate Gamma auto-scan mapping (conditionId vs market_id, YES/NO token order)
 - [ ] Confirm merge/split SDK calls and required contracts
 - [ ] Validate rate limits for CLOB REST and Data-API
 - [ ] Confirm any required L2 headers or nonce handling details
