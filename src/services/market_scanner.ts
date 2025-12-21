@@ -107,14 +107,21 @@ export class MarketScanner {
                 continue;
             }
 
-            // Parse outcomes to verify it's binary
+            // Parse outcomes to verify it's binary and map YES/NO ordering
             let outcomes: string[];
             try {
                 outcomes = JSON.parse(market.outcomes);
-                if (outcomes.length !== 2 || !outcomes.includes("Yes") || !outcomes.includes("No")) {
+                if (outcomes.length !== 2) {
                     continue;
                 }
             } catch {
+                continue;
+            }
+
+            const normalizedOutcomes = outcomes.map((outcome) => outcome.toLowerCase());
+            const yesIndex = normalizedOutcomes.indexOf("yes");
+            const noIndex = normalizedOutcomes.indexOf("no");
+            if (yesIndex === -1 || noIndex === -1) {
                 continue;
             }
 
@@ -122,7 +129,7 @@ export class MarketScanner {
             let tokenIds: string[];
             try {
                 tokenIds = JSON.parse(market.clobTokenIds);
-                if (tokenIds.length !== 2) {
+                if (tokenIds.length !== outcomes.length) {
                     continue;
                 }
             } catch {
@@ -133,7 +140,7 @@ export class MarketScanner {
             let prices: string[];
             try {
                 prices = JSON.parse(market.outcomePrices);
-                if (prices.length !== 2) {
+                if (prices.length !== outcomes.length) {
                     continue;
                 }
             } catch {
@@ -141,7 +148,7 @@ export class MarketScanner {
             }
 
             const liquidity = parseFloat(market.liquidity);
-            const volume24hr = market.volume24hr ?? 0;
+            const volume24hr = parseFloat(String(market.volume24hr ?? 0));
             const spread = market.spread ?? 0.1;
 
             // Apply filters
@@ -160,10 +167,10 @@ export class MarketScanner {
                 question: market.question,
                 conditionId: market.conditionId,
                 slug: market.slug,
-                tokenIdYes: tokenIds[0],
-                tokenIdNo: tokenIds[1],
-                priceYes: parseFloat(prices[0]),
-                priceNo: parseFloat(prices[1]),
+                tokenIdYes: tokenIds[yesIndex],
+                tokenIdNo: tokenIds[noIndex],
+                priceYes: parseFloat(prices[yesIndex]),
+                priceNo: parseFloat(prices[noIndex]),
                 volume: parseFloat(market.volume),
                 liquidity,
                 spread,

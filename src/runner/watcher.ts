@@ -16,6 +16,7 @@ import {
 } from "../services/state_store";
 import { DecisionRecorder } from "../services/decision_recorder";
 import { CleanupExecutor, CleanupManager } from "../services/cleanup_manager";
+import { OrderReconciler } from "../services/order_reconciler";
 import { Reconciler } from "../services/reconciliation";
 import { MergeExecutor, MergeRecycler } from "../services/merge_recycler";
 import { MarketScanner } from "../services/market_scanner";
@@ -31,6 +32,7 @@ export interface WatcherOptions {
   stateStore?: InMemoryStateStore;
   createWebSocket?: WebSocketFactory;
   orderExecutor?: OrderExecutor;
+  orderAuthHeaders?: Record<string, string> | (() => Record<string, string>);
   mergeExecutor?: MergeExecutor;
   decisionCooldownMs?: number;
   bookPollMs?: number;
@@ -46,6 +48,7 @@ export class Watcher {
   private clobRest: CLOBRestClient;
   private dataApi: DataApiClient;
   private clobWs: CLOBWsClient;
+  private orderReconciler: OrderReconciler;
   private bookBreaker: CircuitBreaker;
   private reconcileBreaker: CircuitBreaker;
   private wsStaleBreaker: StaleDataBreaker;
@@ -60,6 +63,7 @@ export class Watcher {
   private cleanupTimerStarted = false;
   private timers: Array<ReturnType<typeof setInterval>> = [];
   private running = false;
+  private orderAuthHeaders?: Record<string, string> | (() => Record<string, string>);
 
   constructor(options: WatcherOptions = {}) {
     this.config = options.config ?? getConfig();
@@ -95,6 +99,7 @@ export class Watcher {
     this.store = options.stateStore ?? new InMemoryStateStore(state);
     this.decisionRecorder = new DecisionRecorder({ store: this.store });
     this.orderExecutor = options.orderExecutor;
+    this.orderAuthHeaders = options.orderAuthHeaders;
     this.decisionCooldownMs = options.decisionCooldownMs ?? 500;
     this.bookPollMs = options.bookPollMs ?? 15_000;
 
@@ -125,6 +130,14 @@ export class Watcher {
       url: this.config.clobWsUrl,
       createWebSocket: options.createWebSocket,
       logger: this.logger.child({ component: "clob_ws" }),
+    });
+
+    this.orderReconciler = new OrderReconciler({
+      clobRest: this.clobRest,
+      store: this.store,
+      marketId: this.config.marketId,
+      authHeaders: this.orderAuthHeaders,
+      logger: this.logger.child({ component: "order_reconciler" }),
     });
 
     this.cleanupManager = new CleanupManager({
@@ -171,8 +184,12 @@ export class Watcher {
 
   setOrderExecutor(executor: OrderExecutor): void {
     this.orderExecutor = executor;
+    if (this.orderAuthHeaders) {
+      this.orderReconciler.setAuthHeaders(this.orderAuthHeaders);
+    }
     if (this.running) {
       this.ensureCleanupProcessing();
+      this.startOrderReconcilerIfLive();
     }
   }
 
@@ -217,6 +234,7 @@ export class Watcher {
 
       // Update reconciler with discovered market IDs
       this.reconciler.setMarketIds(market.conditionId, market.tokenIdYes, market.tokenIdNo);
+      this.orderReconciler.setMarketId(market.conditionId);
 
       this.logger.info("Market selected", {
         question: market.question.substring(0, 60),
@@ -240,6 +258,7 @@ export class Watcher {
 
     this.reconciler.start();
     this.ensureCleanupProcessing();
+    this.startOrderReconcilerIfLive();
 
     this.timers.push(setInterval(() => this.updateRateLimitState(), 1000));
     this.timers.push(setInterval(() => this.checkKillSwitch(), 2000));
@@ -271,6 +290,7 @@ export class Watcher {
     this.timers = [];
     this.clobWs.close(1000, "shutdown");
     this.reconciler.stop();
+    this.orderReconciler.stop();
     this.decisionRecorder.record({
       action: "system_stop",
       reason: "watcher shutdown",
@@ -651,6 +671,13 @@ export class Watcher {
     this.cleanupManager.setExecutor(this.createCleanupExecutor());
     this.timers.push(setInterval(() => void this.cleanupManager.processPendingIncidents(), 2000));
     this.cleanupTimerStarted = true;
+  }
+
+  private startOrderReconcilerIfLive(): void {
+    if (this.store.getState().mode !== "LIVE") {
+      return;
+    }
+    this.orderReconciler.start();
   }
 
   private createCleanupExecutor(): CleanupExecutor {

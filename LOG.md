@@ -75,3 +75,7 @@
   - Added `scripts/preflight_checks.mjs` and updated docs and env template.
 - 2025-12-21T14:00:54Z **Docs and handoff refresh**
   - Added agent handoff section in README and aligned TODO/AUDIT to current preflight/circuit breaker status.
+- 2025-12-21T14:20:38Z **Order reconciliation + service tests**
+  - Added CLOB `/orders` reconciliation to update open-order status and record fills without double-counting inventory.
+  - Added unit tests for cleanup manager and circuit breaker; validated Gamma auto-scan YES/NO token ordering.
+  - Updated README/TODO/AUDIT to reflect order reconciliation and new test coverage.

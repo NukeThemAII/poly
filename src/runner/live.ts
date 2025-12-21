@@ -42,6 +42,7 @@ async function main(): Promise<void> {
     config,
     logger: logger.child({ component: "watcher" }),
     createWebSocket,
+    orderAuthHeaders: () => buildAuthHeaders(sdkClient, config.polymarketApiKey),
   });
 
   const orderBuilder = createOrderBuilder({

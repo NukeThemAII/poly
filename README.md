@@ -36,12 +36,13 @@ Implemented and working:
 - Auto-scan mode (`MARKET_ID=AUTO`) selects a binary market via Gamma and updates watcher + reconciler.
 - Cleanup manager records legging incidents and executes unwind/chase actions in LIVE if an executor is set.
 - Circuit breakers gate trading on REST failures, reconciliation errors, and stale WS data; state is exposed in UI/health.
+- Pending order reconciliation polls CLOB `/orders` to update open-order statuses.
 - Dashboard API serves UI + SSE updates; UI shows bot state, books, risk, inspector, and circuit breaker status.
 - Preflight checks (env/connectivity/kill switch + USDC balance/allowance + Polygon gas).
 
 Known gaps and risks:
 - WS subscription schema and Gamma token ordering need confirmation against current Polymarket docs.
-- Pending orders are tracked but not reconciled to “filled” without `/orders` or user-channel updates.
+- Pending orders are tracked; fills still need user-channel or ledger reconciliation for definitive fills.
 - `ORDER_SUBMIT_MODE=batch` is not wired to a paired-leg executor yet.
 - On-chain merge execution uses SDK wrapper but no confirmations or retries.
 - Unit tests exist for math/fees/risk/gabagool; service-level tests are missing.

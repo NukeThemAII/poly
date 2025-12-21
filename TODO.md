@@ -38,14 +38,16 @@ Last updated: 2025-12-21
 - [x] Add circuit breaker scaffolding (API failures + stale WS)
 - [x] Extend preflight: USDC balance, allowance, gas, signer checks
 - [x] Wire circuit breaker status into UI + health endpoints
-- [ ] Implement pending order reconciliation (CLOB /orders or user WS channel)
+- [x] Implement pending order reconciliation (CLOB /orders endpoint)
+  - Note: still need to confirm response schema and add user-channel reconciliation.
 
 ## Tests
 - [x] Unit tests: math (bpsToDecimal, calcPairedQty, calcAvgPairCost, calcLockedProfit, calcSkewRatio)
 - [x] Unit tests: fees (estimateTakerFee, estimateMakerFee)
 - [x] Unit tests: risk (evaluateRisk, canTradeSide, skewDirection)
 - [x] Unit tests: gabagool decision engine (hold conditions, buy selection)
-- [ ] Unit tests: cleanup manager (partial fills)
+- [x] Unit tests: cleanup manager (partial fills)
+- [x] Unit tests: circuit breaker and stale data breaker
 - [ ] Unit tests: merge recycler thresholds and accounting
 - [ ] Soak test plan and fixture replay harness
 
@@ -57,6 +59,7 @@ Last updated: 2025-12-21
 ## Open questions / research
 - [ ] Confirm current WS market channel payloads and subscription schema
 - [ ] Validate Gamma auto-scan mapping (conditionId vs market_id, YES/NO token order)
+- [ ] Confirm CLOB /orders response schema for status + fill fields
 - [ ] Confirm merge/split SDK calls and required contracts
 - [ ] Validate rate limits for CLOB REST and Data-API
 - [ ] Confirm any required L2 headers or nonce handling details
