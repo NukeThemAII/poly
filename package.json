@@ -11,11 +11,12 @@
   },
   "dependencies": {
     "@polymarket/clob-client": "latest",
-    "ws": "^8.18.0"
+    "dotenv": "^17.2.3",
+    "ws": "^8.18.3"
   },
   "devDependencies": {
     "@types/node": "^22.10.1",
-    "@types/ws": "^8.5.12",
+    "@types/ws": "^8.18.1",
     "tsx": "^4.19.2",
     "typescript": "^5.6.3",
     "vitest": "^4.0.16"

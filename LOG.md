@@ -15,3 +15,23 @@
 - 2025-12-20T14:15:51Z Added initial dashboard UI, admin wallet scaffolding, and static UI serving from the API.
 - 2025-12-20T14:58:51Z Reviewed AUDIT.md findings, updated docs, and added gitignore cleanup.
 - 2025-12-20T15:22:12Z Added emergency stop endpoint, spread indicator UI, and admin-only controls.
+- 2025-12-20T15:45:59Z Documented deposit/withdraw flow decision notes and Polymarket endpoint references in TODO.md.
+- 2025-12-20T15:57:00Z Updated README with endpoint and rate limit references.
+- 2025-12-20T16:10:00Z Verified implementation of UI safety features and prepared for dry-run launch.
+
+## 2025-12-21
+- 2025-12-21T06:10:00Z **Incident Report: WebSocket Error Loop**
+  - **Symptom:** The watcher process entered a continuous loop of connection attempts and failures.
+  - **Diagnosis:** The `.env` file contained placeholder/invalid `MARKET_ID` and `TOKEN_ID`s (e.g., `0x3563...`). The Polymarket WebSocket endpoint (`wss://ws-subscriptions-clob.polymarket.com/ws/`) rejected the subscription requests or closed the connection upon receiving invalid parameters.
+  - **Mechanism:** The `CLOBWsClient` (in `src/clients/clob_ws.ts`) correctly implemented exponential backoff (starting at 500ms, doubling up to 10s). The logs showed repeated `CLOB WS error` -> `CLOB WS closed` -> `CLOB WS reconnect scheduled` sequences.
+  - **Status:** The bot's resilience logic is functioning as designed (it didn't crash), but it cannot operate meaningfully without valid market data.
+  - **Action Required:** Update `.env` with a real, active `MARKET_ID` and corresponding `TOKEN_ID_YES`/`TOKEN_ID_NO`.
+- 2025-12-21T06:43:44Z **Dry-run attempt**
+  - `npm run watcher` failed with `EPERM` on `tsx` IPC pipe (`/tmp/tsx-0/*.pipe`).
+  - Workaround used: `node --import tsx src/runner/watcher_cli.ts` (watcher started in `DRY_RUN`).
+  - Observed repeated `CLOB WS error/closed` reconnect loop and REST `/book` fetch failures (`TypeError: fetch failed`).
+  - Likely cause: network access blocked in the sandbox and/or invalid market/token IDs; re-run with network access and verified IDs.
+- 2025-12-21T06:50:43Z **Dry-run attempt (network enabled)**
+  - Ran `node --import tsx src/runner/watcher_cli.ts` with network access enabled.
+  - REST `/book` errors were not observed, but the CLOB WS still errored and reconnected immediately.
+  - Suspected causes: invalid WS subscription payload/market identifiers or WS endpoint schema mismatch; verify current WS subscription docs and IDs.

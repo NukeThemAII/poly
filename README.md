@@ -166,6 +166,7 @@ Notes:
 - The live runner expects @polymarket/clob-client and ws to be installed.
 - Live trading still requires I_UNDERSTAND_LIVE_TRADING=true and valid keys.
 - Dashboard debug panels are hidden unless Debug is toggled on in the UI.
+- If tsx fails with an EPERM on /tmp/tsx-0/*.pipe, run `node --import tsx src/runner/watcher_cli.ts` (or `paper.ts`/`live.ts`) directly.
 
 ## Project layout
 ```
@@ -195,6 +196,21 @@ Notes:
 - The UI can connect to a browser wallet (MetaMask/Rainbow) and will show Admin Mode when the connected wallet matches the configured admin address.
 - Deposit/withdraw actions are UI placeholders until wired to on-chain adapters.
 - Emergency stop (admin-only) uses `POST /admin/kill-switch` and respects dashboard auth/local binding.
+
+## Endpoints & rate limits
+Reference docs:
+- Polymarket endpoints and rate limits: https://docs.polymarket.com/quickstart/introduction/endpoints
+- Polymarket GitHub: https://github.com/polymarket
+
+Bases:
+- CLOB REST: https://clob.polymarket.com/
+- Data API: https://data-api.polymarket.com/
+- CLOB WS: wss://ws-subscriptions-clob.polymarket.com/ws/
+- RTDS: wss://ws-live-data.polymarket.com
+
+Notes:
+- Rate limits are enforced by Cloudflare throttling (delayed/queued rather than dropped).
+- Some endpoints allow bursts; limits reset on sliding windows.
 
 ## Testing
 Required tests include:

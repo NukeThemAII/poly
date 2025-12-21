@@ -1,6 +1,9 @@
+import "dotenv/config";
+import WebSocket from "ws";
 import { getConfig } from "../config/env";
 import { createLogger } from "../ops/logger";
 import { Watcher } from "./watcher";
+import { WebSocketLike } from "../clients/clob_ws";
 
 async function main(): Promise<void> {
   const config = getConfig();
@@ -9,6 +12,7 @@ async function main(): Promise<void> {
   const watcher = new Watcher({
     config,
     logger: logger.child({ component: "watcher" }),
+    createWebSocket: (url: string) => new WebSocket(url) as unknown as WebSocketLike,
   });
 
   await watcher.start();

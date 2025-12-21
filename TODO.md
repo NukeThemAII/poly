@@ -15,7 +15,7 @@ Last updated: 2025-12-20
 - [x] Add package.json and tsconfig for build/run workflow
 - [x] Add kill switch check in watcher
 - [x] Add initial dashboard UI and admin wallet scaffolding
-- [x] Add UI emergency stop endpoint and spread indicator
+- [x] Add UI emergency stop endpoint and spread indicator (Completed 2025-12-20)
 
 ## Next up (MVP)
 - [x] Implement config schema and env validation
@@ -51,6 +51,16 @@ Last updated: 2025-12-20
 - [ ] Confirm merge/split SDK calls and required contracts
 - [ ] Validate rate limits for CLOB REST and Data-API
 - [ ] Confirm any required L2 headers or nonce handling details
+- [ ] Decide deposit/withdraw flow: wallet-to-wallet USDC transfer (no proxy) vs protocol deposit/withdraw (requires Polymarket proxy/adapter contracts/SDK)
+- [ ] Track Polymarket endpoint docs + rate limits for implementation: https://docs.polymarket.com/quickstart/introduction/endpoints
+- [ ] Review Polymarket GitHub for SDK/contract references: https://github.com/polymarket
+
+## Notes (Rate limits summary)
+- Cloudflare throttling: requests over limit are delayed/queued, not dropped; burst allowances apply; sliding windows.
+- CLOB REST base: https://clob.polymarket.com/
+- Data API base: https://data-api.polymarket.com/
+- CLOB WS base: wss://ws-subscriptions-clob.polymarket.com/ws/
+- RTDS base: wss://ws-live-data.polymarket.com
 
 ## Nice-to-have improvements
 - [ ] SQLite persistence for bot state + history
