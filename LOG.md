@@ -69,4 +69,7 @@
   - Wired cleanup execution loop and pending-order handling in watcher, plus circuit breaker checks for REST/Data/WS staleness.
   - Updated preflight script (Gamma checks, /ok endpoints) and run scripts to invoke preflight on startup.
   - Refreshed README, TODO, and AUDIT for auto-scan and updated test/preflight status.
-
+- 2025-12-21T13:53:43Z **Circuit breaker + preflight enhancements**
+  - Persisted circuit breaker state into app health, surfaced in UI, and extended `/healthz` output.
+  - Added SDK-based preflight checks for USDC balance/allowance and Polygon gas via `POLYGON_RPC_URL`.
+  - Added `scripts/preflight_checks.mjs` and updated docs and env template.

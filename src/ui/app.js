@@ -138,6 +138,7 @@ function updateState(appState) {
 
   setField("mergeable_shares", formatNumber(recycling.mergeableShares, 0));
   setField("last_reconciled", formatTime(health.lastReconciledAt));
+  updateCircuitBreakers(health);
 
   const wsStatus = health.wsConnected ? "Connected" : "Disconnected";
   setField("ws_status", wsStatus);
@@ -454,8 +455,26 @@ function updateKillSwitch() {
   setField("kill_switch", killSwitch);
 }
 
-function updateCircuitBreakers() {
-  setField("circuit_breakers", "Monitoring");
+function updateCircuitBreakers(health) {
+  const breakers = health?.circuitBreakers || {};
+  const entries = Object.entries(breakers);
+  if (entries.length === 0) {
+    setField("circuit_breakers", "Monitoring");
+    return;
+  }
+  const parts = entries.map(([name, info]) => {
+    if (!info) {
+      return `${name}: unknown`;
+    }
+    if (name === "ws_stale") {
+      const ageMs = info.lastUpdateAgeMs ?? 0;
+      const ageSec = Math.floor(ageMs / 1000);
+      return `${name}: ${info.state}${ageSec ? ` ${ageSec}s` : ""}`;
+    }
+    const err = info.errorCount ?? 0;
+    return `${name}: ${info.state} (${err})`;
+  });
+  setField("circuit_breakers", parts.join(" | "));
 }
 
 function setupMetricsPoll() {
@@ -477,7 +496,6 @@ function init() {
   setupSse();
   setupMetricsPoll();
   updateKillSwitch();
-  updateCircuitBreakers();
 }
 
 init();

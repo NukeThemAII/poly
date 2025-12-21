@@ -706,12 +706,32 @@ export class Watcher {
     return reasons;
   }
 
+  private buildCircuitBreakerSnapshot(): Record<string, { state: string; errorCount?: number; lastUpdateAgeMs?: number }> {
+    const wsStale = this.wsStaleBreaker.isStale();
+    return {
+      clob_rest: {
+        state: this.bookBreaker.getState(),
+        errorCount: this.bookBreaker.getErrorCount(),
+      },
+      data_api: {
+        state: this.reconcileBreaker.getState(),
+        errorCount: this.reconcileBreaker.getErrorCount(),
+      },
+      ws_stale: {
+        state: wsStale ? "stale" : "ok",
+        lastUpdateAgeMs: this.wsStaleBreaker.getLastUpdateAge(),
+      },
+    };
+  }
+
   private updateRateLimitState(): void {
     const clobState = this.clobLimiter.getState();
     const dataState = this.dataLimiter.getState();
+    const breakerSnapshot = this.buildCircuitBreakerSnapshot();
     this.store.update((draft) => {
       draft.rateLimits["clob_rest"] = mapLimiterState("clob_rest", clobState);
       draft.rateLimits["data_api"] = mapLimiterState("data_api", dataState);
+      draft.health.circuitBreakers = breakerSnapshot;
     });
   }
 

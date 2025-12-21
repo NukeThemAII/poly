@@ -88,6 +88,7 @@ Endpoints:
 - GAMMA_API_URL
 - CLOB_WS_URL
 - RTDS_WS_URL
+- POLYGON_RPC_URL
 
 Target market:
 - MARKET_ID
@@ -143,7 +144,9 @@ The bundled preflight script validates:
 - basic API connectivity (CLOB/Data/Gamma)
 - Node.js + node_modules presence
 - kill switch inactive
-On-chain checks (USDC balance/allowance and gas) are still pending.
+On-chain checks run via the SDK:
+- USDC balance + allowance via CLOB `/balance-allowance`
+- Polygon gas balance via `POLYGON_RPC_URL`
 
 ## Run (local)
 Requires Node.js 18+ and a TypeScript runner (tsx recommended).

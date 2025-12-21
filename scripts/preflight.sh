@@ -110,6 +110,14 @@ if [ -f "$KILL_FILE" ]; then
 fi
 echo "   ✓ No kill switch active"
 
+# On-chain checks via SDK (balance/allowance/gas)
+echo ""
+if command -v node >/dev/null 2>&1; then
+  node "$(dirname "$0")/preflight_checks.mjs"
+else
+  echo "   WARNING: Node.js not found; skipping on-chain checks"
+fi
+
 # Summary
 echo ""
 echo "=== Preflight Checks Passed ==="

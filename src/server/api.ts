@@ -101,7 +101,21 @@ export class DashboardApi {
     }
 
     if (req.method === "GET" && url.pathname === "/healthz") {
-      return json(res, 200, { status: "ok", ts: new Date().toISOString() });
+      const state = this.store.getState();
+      const breakers = state.health.circuitBreakers ?? {};
+      const degraded = Object.values(breakers).some((breaker) => {
+        if (!breaker || !breaker.state) {
+          return false;
+        }
+        return breaker.state !== "closed" && breaker.state !== "ok";
+      });
+      return json(res, 200, {
+        status: degraded ? "degraded" : "ok",
+        ts: new Date().toISOString(),
+        ws: state.health.wsConnected,
+        errors: state.health.errors,
+        circuit_breakers: breakers,
+      });
     }
 
     if (req.method === "GET" && url.pathname === "/state") {

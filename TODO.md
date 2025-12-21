@@ -36,8 +36,8 @@ Last updated: 2025-12-21
 - [x] Build initial Web UI pages (overview, market, bot state, orders, recycling, risk, inspector, logs, health, wallet)
 - [x] Add basic preflight script (env + connectivity + kill switch)
 - [x] Add circuit breaker scaffolding (API failures + stale WS)
-- [ ] Extend preflight: USDC balance, allowance, gas, signer checks
-- [ ] Wire circuit breaker status into UI + health endpoints
+- [x] Extend preflight: USDC balance, allowance, gas, signer checks
+- [x] Wire circuit breaker status into UI + health endpoints
 
 ## Tests
 - [x] Unit tests: math (bpsToDecimal, calcPairedQty, calcAvgPairCost, calcLockedProfit, calcSkewRatio)

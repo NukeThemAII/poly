@@ -89,6 +89,13 @@ export interface HealthState {
   lastWsMessageAt?: string;
   lastReconciledAt?: string;
   errors: number;
+  circuitBreakers: Record<string, CircuitBreakerSnapshot>;
+}
+
+export interface CircuitBreakerSnapshot {
+  state: string;
+  errorCount?: number;
+  lastUpdateAgeMs?: number;
 }
 
 export interface AppState {
@@ -155,6 +162,7 @@ export function createInitialState(options: InitialStateOptions = {}): AppState 
       wsConnected: false,
       lastReconciledAt: undefined,
       errors: 0,
+      circuitBreakers: {},
     },
   };
 }
