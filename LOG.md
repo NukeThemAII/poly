@@ -73,3 +73,5 @@
   - Persisted circuit breaker state into app health, surfaced in UI, and extended `/healthz` output.
   - Added SDK-based preflight checks for USDC balance/allowance and Polygon gas via `POLYGON_RPC_URL`.
   - Added `scripts/preflight_checks.mjs` and updated docs and env template.
+- 2025-12-21T14:00:54Z **Docs and handoff refresh**
+  - Added agent handoff section in README and aligned TODO/AUDIT to current preflight/circuit breaker status.

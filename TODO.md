@@ -38,6 +38,7 @@ Last updated: 2025-12-21
 - [x] Add circuit breaker scaffolding (API failures + stale WS)
 - [x] Extend preflight: USDC balance, allowance, gas, signer checks
 - [x] Wire circuit breaker status into UI + health endpoints
+- [ ] Implement pending order reconciliation (CLOB /orders or user WS channel)
 
 ## Tests
 - [x] Unit tests: math (bpsToDecimal, calcPairedQty, calcAvgPairCost, calcLockedProfit, calcSkewRatio)

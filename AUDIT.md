@@ -8,9 +8,9 @@ The project aims to build a production-grade Dutch Book arbitrage bot for Polyma
 
 **Current Status:**
 - **Planning:** 10/10. Detailed, professional, and risk-aware.
-- **Backend Execution:** 8/10. Core logic fully implemented with gabagool strategy, cleanup manager, merge recycler, order executor, and reconciliation loop. Unit tests now cover math/fees/risk/gabagool, but service-level tests are still missing.
+- **Backend Execution:** 8/10. Core logic fully implemented with gabagool strategy, cleanup manager, merge recycler, order executor, reconciliation loop, auto-scan market selection, and circuit breaker gating. Unit tests cover math/fees/risk/gabagool, but service-level tests are still missing.
 - **Frontend Execution:** 7/10. UI dashboard is now implemented (`src/ui/` contains `app.js`, `index.html`, `styles.css`, `favicon.svg`). Includes SSE live updates, admin wallet support, and emergency stop button.
-- **Readiness:** NEARLY READY. Need tests before production deployment.
+- **Readiness:** NEARLY READY. Service-level tests and order reconciliation are required before production deployment.
 
 ## 2. Codebase Audit
 
@@ -61,8 +61,8 @@ Basic unit tests exist for math/fees/risk/gabagool; remaining gaps:
 - **Reconciliation**: position parsing and cost reconciliation
 
 ### Priority 2: Preflight & Circuit Breakers
-- Preflight exists but still needs USDC balance/allowance and gas checks
-- Circuit breakers are scaffolded; wire status into health/UI and verify behavior
+- Preflight now checks balance/allowance and gas; verify thresholds for live mode
+- Circuit breakers are wired into health/UI; validate behavior under failure scenarios
 
 ### Priority 3: Production Hardening
 - Run `npm test` to validate all math and logic
@@ -74,4 +74,4 @@ Basic unit tests exist for math/fees/risk/gabagool; remaining gaps:
 - **Notifications**: Slack/Telegram hooks for legging failures or kill switch activation
 
 ## 5. Conclusion
-This project has matured significantly since the last audit. The UI is now functional, and the core trading logic is solid. The **immediate priority must be unit tests** to ensure the financial math is verified before any live trading.
+This project has matured significantly since the last audit. The UI is functional, core trading logic is solid, and preflight/circuit breakers are present. The **immediate priorities** are service-level tests (cleanup/merge/reconciliation) and order status reconciliation before any live trading.
